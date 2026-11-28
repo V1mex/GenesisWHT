@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#FEF0F5;--sf:#fff;--sf2:#FFF5F8;
@@ -149,6 +149,22 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 .auto-break-no{background:#fff;border:1px solid #E7C98D;color:#8A5A0A;}
 .auto-break-actions .btn:disabled{opacity:.55;cursor:default;}
 
+
+/* PERSONAL MESSAGE RIBBON */
+.ribbon-wrap{width:100%;padding:0;margin:8px 0 15px;}
+.ribbon{position:relative;display:block;width:100%;min-height:72px;padding:19px 24px 11px;border:0;border-radius:0!important;overflow:hidden;text-align:center;color:#fff;background:linear-gradient(118deg,#F9E7A8 0%,#D9AD45 13%,#FFF2BE 27%,#C9942F 42%,#F5D879 57%,#B98528 72%,#F8E6A2 87%,#D4A33B 100%);box-shadow:0 5px 13px rgba(145,102,25,.22),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 4px rgba(112,72,12,.18);}
+.ribbon::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(255,255,255,.96);pointer-events:none;}
+.ribbon-heart{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:22px;height:16px;color:#fff;background:#D9AD45;}
+.ribbon-bow{position:absolute;z-index:3;top:5px;right:13px;width:39px;height:30px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(100,65,10,.22));}
+.ribbon-bow svg{display:block;width:100%;height:100%;overflow:visible;}
+.ribbon-heart svg{display:block;width:14px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.ribbon-copy{position:relative;z-index:1;min-width:0;width:100%;}
+.ribbon-sparkle{position:absolute;z-index:1;pointer-events:none;color:rgba(255,255,255,.92);font-size:11px;line-height:1;text-shadow:0 0 5px rgba(255,255,255,.55);animation:ribbon-twinkle 1.7s ease-out forwards;}
+@keyframes ribbon-twinkle{0%{opacity:0;transform:scale(.4) rotate(0deg)}22%{opacity:1;transform:scale(1.15) rotate(35deg)}68%{opacity:.8;transform:scale(.95) rotate(65deg)}100%{opacity:0;transform:scale(.3) rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.ribbon-sparkle{animation:none;opacity:.65}}
+.ribbon-kicker{font-size:.58rem;line-height:1.05;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:1px;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 1px 2px rgba(105,65,12,.28),0 0 5px rgba(255,255,255,.38);}
+.ribbon-message{font-family:'Allura','Brush Script MT',cursive;font-size:.82rem;line-height:1.28;font-weight:400;letter-spacing:.01em;overflow-wrap:anywhere;color:#A97827;-webkit-text-fill-color:#A97827;text-shadow:0 -1px 0 rgba(255,248,220,.78),0 1px 1px rgba(105,69,18,.48);max-width:100%;}
+
 /* NAV — fix disappearing buttons */
 nav{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(var(--nh) + var(--sb));background:#fff;border-top:1px solid var(--bd);padding-bottom:var(--sb);box-shadow:0 -4px 20px rgba(232,105,138,.1);z-index:100;overflow:hidden;transition:transform .18s ease,opacity .18s ease;will-change:transform;}
 body.keyboard-open nav.show{transform:translate3d(0,110%,0);opacity:0;pointer-events:none;}
@@ -224,6 +240,14 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
 
 <div id="app">
   <div class="ptop" id="top-today"><h1 id="hd"></h1><p class="sub" id="hw"></p></div>
+
+  <div class="ribbon-wrap" id="personal-ribbon-wrap" hidden>
+    <div class="ribbon" id="personal-ribbon" role="status" aria-live="polite">
+      <div class="ribbon-heart" aria-hidden="true"><svg viewBox="0 0 24 22"><path d="M12 19.2 3.3 10.8C-1 6.7 4.9-.1 10 4.1L12 5.8l2-1.7c5.1-4.2 11 2.6 6.7 6.7L12 19.2Z"/></svg></div>
+      <div class="ribbon-bow" aria-hidden="true"><svg viewBox="0 0 48 36"><path d="M23 15C14 2 3 3 5 12c1 6 10 7 18 7M25 15C34 2 45 3 43 12c-1 6-10 7-18 7" fill="none" stroke="#FFF8DF" stroke-width="3.2" stroke-linecap="round"/><path d="M21 18 13 34l10-6 2-9M27 18l8 16-10-6-2-9" fill="#E7C15D" stroke="#FFF3C8" stroke-width="1.3" stroke-linejoin="round"/><circle cx="24" cy="17" r="3.6" fill="#FFF4CE" stroke="#C99532" stroke-width="1.2"/></svg></div>
+      <div class="ribbon-copy"><div class="ribbon-kicker">A little note for you</div><div class="ribbon-message" id="personal-ribbon-message"></div></div>
+    </div>
+  </div>
   <div class="page on" id="page-today">
     <div class="sgrid">
       <div class="stat tap" onclick="openHrsDetail()">
@@ -486,6 +510,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   <div class="fg"><label>Date saved</label><input type="date" id="esu-date"></div>
   <div class="fg"><label>Assigned goal</label><select id="esu-goal"></select></div>
   <div class="brow"><button class="btn bs" onclick="cl('sh-editsav')">Cancel</button><button class="btn bp" id="esu-save" onclick="saveEditSav()">Save</button></div>
+  <button type="button" class="btn bs" id="esu-delete" style="margin-top:8px;color:var(--rd);background:var(--rdb);" onclick="deleteEditSav()">Delete contribution</button>
 </div></div>
 
 <div class="overlay" id="sh-cat" onclick="oc(this)"><div class="sheet">
@@ -519,6 +544,7 @@ const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
 let cur='today',planPeriod='week',planOffset=0,moneyPeriod='week',moneyOffset=0;
 let _eid=null,_gid=null,_contributionId=null,_lastRecurringSyncDate='',pendingAutoBreakShiftId=null;
+let _ribbonSparkleTimer=null;
 
 // ═══ BOOT ═══
 let _loadedUserId=null,_authLoadPromise=null,_authLoadUserId=null,_hasLoadedApp=false;
@@ -605,7 +631,7 @@ async function handleAuthenticatedUser(nextUser){
     else showLoadError(err);
   }finally{if(_authLoadPromise===task){_authLoadPromise=null;_authLoadUserId=null;}}
 }
-function handleSignedOut(){user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;resetUserData();showAuth();}
+function handleSignedOut(){hidePersonalRibbon();user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;resetUserData();showAuth();}
 function resetUserData(){shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
 function showLoading(message='Loading your data…'){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div class="spinner"></div><div class="loading-txt">'+escapeHtml(message)+'</div>';document.getElementById('auth').style.display='none';}
 function showLoadError(err){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Could not load your data</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;margin-bottom:16px;">'+escapeHtml(err?.message||'Check your connection and try again.')+'</div><button class="btn bp" onclick="retryDataLoad()">Try again</button></div>';}
@@ -640,7 +666,7 @@ async function loadAll(){
   const uid=user.id;
   pendingAutoBreakShiftId=null;
   try{
-    const[a,b,c,d,e,f,g,h,i]=await Promise.all([
+    const[a,b,c,d,e,f,g,h,i,j]=await Promise.all([
       sb.from('shifts').select('*').eq('user_id',uid),
       sb.from('expenses').select('*').eq('user_id',uid),
       sb.from('recurring').select('*').eq('user_id',uid),
@@ -649,12 +675,15 @@ async function loadAll(){
       sb.from('user_settings').select('*').eq('user_id',uid).maybeSingle(),
       sb.from('week_overrides').select('*').eq('user_id',uid),
       sb.from('goal_contributions').select('*').eq('user_id',uid),
-      sb.from('active_shifts').select('started_at').eq('user_id',uid).maybeSingle()
+      sb.from('active_shifts').select('started_at').eq('user_id',uid).maybeSingle(),
+      sb.from('user_messages').select('messages').eq('user_id',uid).maybeSingle()
     ]);
     // Do not replace valid in-memory data with empty arrays after a transient query failure.
     const coreResults=[a,b,c,d,e,f,g,i];
     const failedCore=coreResults.find(result=>result.error);
     if(failedCore)throw failedCore.error;
+    if(j.error){console.warn('Personal message ribbon unavailable:',j.error.message);hidePersonalRibbon();}
+    else showPersonalRibbon(j.data?.messages||[]);
     // paid_hours stored on shift; fallback for legacy data: break_taken assumes 30min
     shts=(a.data||[]).map(r=>({
       id:r.id,date:r.date,start:r.start_time,end:r.end_time,hours:+r.hours,note:r.note||'',
@@ -698,6 +727,38 @@ async function loadAll(){
       toast('Recurring history needs recurring_expense_history_migration.sql: '+recErr.message);
     }
   }catch(e){throw e;}
+}
+
+// ═══ PERSONAL MESSAGE RIBBON ═══
+function hidePersonalRibbon(){
+  const wrap=document.getElementById('personal-ribbon-wrap');
+  if(wrap)wrap.hidden=true;
+  if(_ribbonSparkleTimer){clearTimeout(_ribbonSparkleTimer);_ribbonSparkleTimer=null;}
+  document.querySelectorAll('#personal-ribbon .ribbon-sparkle').forEach(el=>el.remove());
+}
+function showPersonalRibbon(messages){
+  const wrap=document.getElementById('personal-ribbon-wrap'),ribbon=document.getElementById('personal-ribbon'),label=document.getElementById('personal-ribbon-message');
+  if(!Array.isArray(messages)||!messages.length){hidePersonalRibbon();return;}
+  const valid=messages.filter(message=>typeof message==='string'&&message.trim());
+  if(!valid.length){hidePersonalRibbon();return;}
+  label.textContent=valid[Math.floor(Math.random()*valid.length)];
+  wrap.hidden=false;
+  if(_ribbonSparkleTimer){clearTimeout(_ribbonSparkleTimer);_ribbonSparkleTimer=null;}
+  ribbon.querySelectorAll('.ribbon-sparkle').forEach(el=>el.remove());
+  const sparkleSymbols=['✦','✧','·'];
+  const addSparkle=()=>{
+    if(wrap.hidden)return;
+    const sparkle=document.createElement('span');
+    sparkle.className='ribbon-sparkle';
+    sparkle.textContent=sparkleSymbols[Math.floor(Math.random()*sparkleSymbols.length)];
+    sparkle.style.left=(8+Math.random()*84)+'%';
+    sparkle.style.top=(25+Math.random()*55)+'%';
+    sparkle.style.fontSize=(7+Math.random()*6)+'px';
+    ribbon.appendChild(sparkle);
+    setTimeout(()=>sparkle.remove(),1750);
+    _ribbonSparkleTimer=setTimeout(addSparkle,1000+Math.random()*1000);
+  };
+  _ribbonSparkleTimer=setTimeout(addSparkle,300+Math.random()*700);
 }
 
 // ═══ DB ═══
@@ -803,7 +864,7 @@ function checkBreakSuggestEdit(){const s=document.getElementById('ss-s').value,e
 
 // ═══ NAV ═══
 const PAGES=['today','history','money','plan','settings'];
-function go(p){PAGES.forEach(x=>{document.getElementById('page-'+x).classList.toggle('on',x===p);document.getElementById('top-'+x).style.display=x===p?'block':'none';document.getElementById('nav-'+x).classList.toggle('on',x===p);});cur=p;rndr(p);}
+function go(p){PAGES.forEach(x=>{document.getElementById('page-'+x).classList.toggle('on',x===p);document.getElementById('top-'+x).style.display=x===p?'block':'none';document.getElementById('nav-'+x).classList.toggle('on',x===p);});const ribbonWrap=document.getElementById('personal-ribbon-wrap'),activeTop=document.getElementById('top-'+p);if(ribbonWrap&&activeTop)activeTop.after(ribbonWrap);cur=p;rndr(p);}
 function rndr(p){
   const page=document.getElementById('page-'+p);if(!page)return;
   const previous=page.cloneNode(true);
@@ -1529,6 +1590,31 @@ async function saveEditSav(){
     if(contributionUpdated){try{await dbUpd('goal_contributions',c.id,{goal_id:old.goalId,amount:old.amount,contribution_date:old.date});}catch(rollbackError){}}
     toast('Error: '+e.message);
   }finally{setBusy('esu-save',false,'Save');}
+}
+async function deleteEditSav(){
+  const c=goalContributions.find(x=>x.id===_contributionId&&!x.openingBalance);if(!c)return;
+  openConfirm('Delete this contribution? This cannot be undone.',async()=>{
+    const goal=c.goalId?gols.find(g=>g.id===c.goalId):null;
+    const previous=goal?{saved:goal.saved,startedOn:goal.startedOn,historyStartedOn:goal.historyStartedOn}:null;
+    try{
+      if(goal){
+        const remaining=goalContributions.filter(x=>x.id!==c.id&&x.goalId===goal.id);
+        const createdDate=goal.createdAt?(()=>{const d=new Date(goal.createdAt);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());})():goal.startedOn;
+        const earliest=[createdDate,...remaining.map(x=>x.date)].filter(Boolean).sort()[0]||goal.startedOn;
+        const update={saved:Math.max(0,Math.round((goal.saved-c.amount)*100)/100),started_on:earliest,history_started_on:earliest};
+        await dbUpd('goals',goal.id,update);
+        Object.assign(goal,{saved:update.saved,startedOn:earliest,historyStartedOn:earliest});
+      }
+      await dbDel('goal_contributions',c.id);
+      goalContributions=goalContributions.filter(x=>x.id!==c.id);
+      cl('sh-editsav');toast('Contribution deleted');renderPlan();
+    }catch(e){
+      if(goal&&previous){
+        try{await dbUpd('goals',goal.id,{saved:previous.saved,started_on:previous.startedOn,history_started_on:previous.historyStartedOn});Object.assign(goal,previous);}catch(rollbackError){}
+      }
+      toast('Error: '+e.message);
+    }
+  });
 }
 async function doAddSav(){
   if(!goalHistoryReady){toast('Run goal_forecast_migration.sql in Supabase first');return;}
