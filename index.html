@@ -163,7 +163,7 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 @keyframes ribbon-twinkle{0%{opacity:0;transform:scale(.4) rotate(0deg)}22%{opacity:1;transform:scale(1.15) rotate(35deg)}68%{opacity:.8;transform:scale(.95) rotate(65deg)}100%{opacity:0;transform:scale(.3) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.ribbon-sparkle{animation:none;opacity:.65}}
 .ribbon-kicker{font-size:.58rem;line-height:1.05;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:1px;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 1px 2px rgba(105,65,12,.28),0 0 5px rgba(255,255,255,.38);}
-.ribbon-message{font-family:'Allura','Brush Script MT',cursive;font-size:.82rem;line-height:1.28;font-weight:400;letter-spacing:.01em;overflow-wrap:anywhere;color:#A97827;-webkit-text-fill-color:#A97827;text-shadow:0 -1px 0 rgba(255,248,220,.78),0 1px 1px rgba(105,69,18,.48);max-width:100%;}
+.ribbon-message{font-family:'Allura','Brush Script MT',cursive;font-size:1.2rem;line-height:1.3;font-weight:400;letter-spacing:.01em;white-space:pre-line;overflow-wrap:anywhere;color:#A97827;-webkit-text-fill-color:#A97827;text-shadow:0 -1px 0 rgba(255,248,220,.78),0 1px 1px rgba(105,69,18,.48);max-width:100%;}
 
 /* NAV — fix disappearing buttons */
 nav{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(var(--nh) + var(--sb));background:#fff;border-top:1px solid var(--bd);padding-bottom:var(--sb);box-shadow:0 -4px 20px rgba(232,105,138,.1);z-index:100;overflow:hidden;transition:transform .18s ease,opacity .18s ease;will-change:transform;}
@@ -736,12 +736,30 @@ function hidePersonalRibbon(){
   if(_ribbonSparkleTimer){clearTimeout(_ribbonSparkleTimer);_ribbonSparkleTimer=null;}
   document.querySelectorAll('#personal-ribbon .ribbon-sparkle').forEach(el=>el.remove());
 }
+function renderRibbonMessage(label,message){
+  // Inline syntax: [size=24]larger text[/size] (size is in px).
+  // Build DOM nodes instead of interpreting message contents as HTML.
+  label.replaceChildren();
+  const pattern=/\[size=(\d{1,2}(?:\.\d{1,2})?)\]([\s\S]*?)\[\/size\]/gi;
+  let cursor=0,match;
+  while((match=pattern.exec(message))!==null){
+    if(match.index>cursor)label.append(document.createTextNode(message.slice(cursor,match.index)));
+    const span=document.createElement('span');
+    const size=Math.min(48,Math.max(10,Number(match[1])));
+    span.style.fontSize=size+'px';
+    span.textContent=match[2];
+    label.append(span);
+    cursor=pattern.lastIndex;
+  }
+  if(cursor<message.length)label.append(document.createTextNode(message.slice(cursor)));
+}
+
 function showPersonalRibbon(messages){
   const wrap=document.getElementById('personal-ribbon-wrap'),ribbon=document.getElementById('personal-ribbon'),label=document.getElementById('personal-ribbon-message');
   if(!Array.isArray(messages)||!messages.length){hidePersonalRibbon();return;}
   const valid=messages.filter(message=>typeof message==='string'&&message.trim());
   if(!valid.length){hidePersonalRibbon();return;}
-  label.textContent=valid[Math.floor(Math.random()*valid.length)];
+  renderRibbonMessage(label,valid[Math.floor(Math.random()*valid.length)]);
   wrap.hidden=false;
   if(_ribbonSparkleTimer){clearTimeout(_ribbonSparkleTimer);_ribbonSparkleTimer=null;}
   ribbon.querySelectorAll('.ribbon-sparkle').forEach(el=>el.remove());
