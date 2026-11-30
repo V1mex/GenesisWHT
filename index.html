@@ -35,9 +35,16 @@ body.keyboard-open{overscroll-behavior-y:contain;}
 #app{display:none;padding-top:var(--st);padding-bottom:calc(var(--nh) + var(--sb) + 12px);}
 .page{display:none;padding:0 16px;max-width:500px;margin:0 auto;}
 .page.on{display:block;}
-.ptop{padding:18px 16px 10px;max-width:500px;margin:0 auto;}
+.ptop{padding:18px 16px 10px;max-width:500px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.ptop-copy{flex:1;min-width:0;}
 .ptop h1{font-size:1.55rem;font-weight:800;color:var(--r6);letter-spacing:-.02em;}
 .ptop .sub{font-size:.8rem;color:var(--mt);font-weight:500;margin-top:2px;}
+.top-icon-btn{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--bd);border-radius:12px;background:var(--sf);color:var(--r6);cursor:pointer;box-shadow:0 1px 5px rgba(232,105,138,.08);}
+.top-icon-btn:active{background:var(--r1);transform:scale(.96);}
+.top-icon-btn svg{width:20px;height:20px;}
+.challenge-top{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;text-align:center;}
+.challenge-top .challenge-head-copy{min-width:0;}
+.challenge-top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .card{background:var(--sf);border-radius:var(--rr);padding:16px;margin-bottom:10px;border:1px solid var(--bd);box-shadow:0 1px 6px rgba(232,105,138,.07);}
 .ctitle{font-size:.82rem;font-weight:700;color:var(--mt);letter-spacing:.01em;margin-bottom:12px;}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
@@ -154,7 +161,7 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 .ribbon-wrap{width:100%;padding:0;margin:8px 0 15px;}
 .ribbon{position:relative;display:block;width:100%;min-height:72px;padding:19px 24px 11px;border:0;border-radius:0!important;overflow:hidden;text-align:center;color:#fff;background:linear-gradient(118deg,#F9E7A8 0%,#D9AD45 13%,#FFF2BE 27%,#C9942F 42%,#F5D879 57%,#B98528 72%,#F8E6A2 87%,#D4A33B 100%);box-shadow:0 5px 13px rgba(145,102,25,.22),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 4px rgba(112,72,12,.18);}
 .ribbon::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(255,255,255,.96);pointer-events:none;}
-.ribbon-heart{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:22px;height:16px;color:#fff;background:#D9AD45;}
+.ribbon-heart{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:22px;height:16px;color:#fff;background:transparent;}
 .ribbon-bow{position:absolute;z-index:3;top:5px;right:13px;width:39px;height:30px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(100,65,10,.22));}
 .ribbon-bow svg{display:block;width:100%;height:100%;overflow:visible;}
 .ribbon-heart svg{display:block;width:14px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
@@ -164,6 +171,37 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 @media(prefers-reduced-motion:reduce){.ribbon-sparkle{animation:none;opacity:.65}}
 .ribbon-kicker{font-size:.58rem;line-height:1.05;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:1px;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 1px 2px rgba(105,65,12,.28),0 0 5px rgba(255,255,255,.38);}
 .ribbon-message{font-family:'Allura','Brush Script MT',cursive;font-size:1.2rem;line-height:1.3;font-weight:400;letter-spacing:.01em;white-space:pre-line;overflow-wrap:anywhere;color:#A97827;-webkit-text-fill-color:#A97827;text-shadow:0 -1px 0 rgba(255,248,220,.78),0 1px 1px rgba(105,69,18,.48);max-width:100%;}
+
+/* PAYCHECK CHALLENGE */
+.challenge-content{display:grid;gap:12px;}
+.challenge-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0;color:var(--mt);font-size:.74rem;font-weight:700;}
+.challenge-progress strong{color:var(--r6);font-size:.82rem;}
+.challenge-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px 6px;align-items:start;}
+.challenge-step{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;}
+.challenge-step-label{font-size:.62rem;line-height:1.2;font-weight:800;color:var(--mt);white-space:nowrap;}
+.challenge-heart{position:relative;isolation:isolate;width:100%;max-width:78px;aspect-ratio:100/90;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;}
+.challenge-heart:disabled{opacity:.6;cursor:wait;}
+.challenge-heart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;filter:drop-shadow(0 2px 3px rgba(196,78,112,.16));}
+.challenge-heart .heart-fill{fill:#fff;stroke:#E8698A;stroke-width:3;transition:fill .55s ease,stroke .35s ease;}
+.challenge-heart.is-complete .heart-fill{fill:#E05555;stroke:#C84455;}
+.challenge-amount{position:relative;z-index:2;max-width:82%;margin-top:7%;font-size:clamp(.48rem,2.25vw,.66rem);line-height:1.05;font-weight:800;color:var(--r6);overflow-wrap:anywhere;transition:color .45s ease;pointer-events:none;}
+.challenge-heart.is-complete .challenge-amount{color:#fff;}
+.challenge-check{position:absolute;z-index:3;left:50%;top:43%;transform:translate(-50%,-50%) scale(.5);opacity:0;color:#53B879;font-size:1.8rem;line-height:1;font-weight:900;text-shadow:0 1px 2px rgba(255,255,255,.9);pointer-events:none;}
+.challenge-heart.is-activating{animation:challenge-pop .72s ease-in-out;}
+.challenge-heart.is-activating::before,.challenge-heart.is-activating::after{content:'';position:absolute;z-index:0;inset:15%;border:2px solid rgba(232,105,138,.48);border-radius:50%;opacity:0;pointer-events:none;}
+.challenge-heart.is-activating::before{animation:challenge-wave .72s ease-out;}
+.challenge-heart.is-activating::after{animation:challenge-wave .72s .13s ease-out;}
+.challenge-heart.just-completed .challenge-check{animation:challenge-check-fade 1.05s ease-out forwards;}
+@keyframes challenge-pop{0%,100%{transform:scale(1)}38%{transform:scale(1.19)}68%{transform:scale(1.04)}}
+@keyframes challenge-wave{0%{transform:scale(.55);opacity:.85}100%{transform:scale(2.5);opacity:0}}
+@keyframes challenge-check-fade{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+.challenge-empty{padding:20px;text-align:center;}
+.challenge-empty p{font-size:.8rem;line-height:1.5;color:var(--mt);margin-bottom:13px;}
+.challenge-empty .btn{max-width:230px;margin:0 auto;}
+.challenge-editor-note{font-size:.7rem;line-height:1.5;color:var(--mt);margin:2px 0 8px;}
+.challenge-amounts{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
+@media(max-width:350px){.challenge-grid{gap:11px 3px;}.challenge-step-label{font-size:.57rem;}.challenge-amount{font-size:.47rem;}}
+@media(prefers-reduced-motion:reduce){.challenge-heart,.challenge-heart::before,.challenge-heart::after,.challenge-check{animation:none!important;transition:none!important;}}
 
 /* NAV — fix disappearing buttons */
 nav{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(var(--nh) + var(--sb));background:#fff;border-top:1px solid var(--bd);padding-bottom:var(--sb);box-shadow:0 -4px 20px rgba(232,105,138,.1);z-index:100;overflow:hidden;transition:transform .18s ease,opacity .18s ease;will-change:transform;}
@@ -239,7 +277,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
 </div>
 
 <div id="app">
-  <div class="ptop" id="top-today"><h1 id="hd"></h1><p class="sub" id="hw"></p></div>
+  <div class="ptop" id="top-today"><div class="ptop-copy"><h1 id="hd"></h1><p class="sub" id="hw"></p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
 
   <div class="ribbon-wrap" id="personal-ribbon-wrap" hidden>
     <div class="ribbon" id="personal-ribbon" role="status" aria-live="polite">
@@ -298,13 +336,13 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     </div>
   </div>
 
-  <div class="ptop" id="top-history" style="display:none;"><h1>History</h1><p class="sub">Every shift you've worked</p></div>
+  <div class="ptop" id="top-history" style="display:none;"><div class="ptop-copy"><h1>History</h1><p class="sub">Every shift you've worked</p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
   <div class="page" id="page-history">
     <button class="btn bs" style="margin-bottom:10px;" onclick="openPast()">+ Add past shift</button>
     <div class="card" id="hist-list"></div>
   </div>
 
-  <div class="ptop" id="top-money" style="display:none;"><h1>Money</h1><p class="sub">What you've earned and what you owe</p></div>
+  <div class="ptop" id="top-money" style="display:none;"><div class="ptop-copy"><h1>Money</h1><p class="sub">What you've earned and what you owe</p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
   <div class="page" id="page-money">
     <div class="obanner">
       <div class="olbl">💰 Employer owes you (gross running total)</div>
@@ -342,7 +380,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     </div>
   </div>
 
-  <div class="ptop" id="top-plan" style="display:none;"><h1>Plan</h1><p class="sub">Goals & financial overview</p></div>
+  <div class="ptop" id="top-plan" style="display:none;"><div class="ptop-copy"><h1>Plan</h1><p class="sub">Goals & financial overview</p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
   <div class="page" id="page-plan">
     <div class="row" style="margin-bottom:10px;">
       <span style="font-size:.87rem;font-weight:700;color:var(--mt);">Savings goals</span>
@@ -367,7 +405,14 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     </div>
   </div>
 
-  <div class="ptop" id="top-settings" style="display:none;"><h1>Settings</h1><p class="sub">Set once, change whenever</p></div>
+  <div class="ptop challenge-top" id="top-challenge" style="display:none;">
+    <button type="button" class="top-icon-btn" aria-label="Edit challenge" title="Edit challenge" onclick="openChallengeEditor()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z"/></svg></button>
+    <div class="challenge-head-copy"><h1 id="challenge-title">Challenge</h1><p class="sub" id="challenge-goal-label">No goal linked</p></div>
+    <button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+  </div>
+  <div class="page" id="page-challenge"><div class="challenge-content" id="challenge-content"></div></div>
+
+  <div class="ptop" id="top-settings" style="display:none;"><div class="ptop-copy"><h1>Settings</h1><p class="sub">Set once, change whenever</p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
   <div class="page" id="page-settings">
     <div class="card">
       <div class="ctitle">Pay rates</div>
@@ -437,9 +482,9 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
     <span class="nlbl">Plan</span>
   </button>
-  <button class="nb" id="nav-settings" onclick="go('settings')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-    <span class="nlbl">Settings</span>
+  <button class="nb" id="nav-challenge" onclick="go('challenge')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 00-.1-7.8Z"/></svg>
+    <span class="nlbl">Challenge</span>
   </button>
 </nav>
 
@@ -513,6 +558,17 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   <button type="button" class="btn bs" id="esu-delete" style="margin-top:8px;color:var(--rd);background:var(--rdb);" onclick="deleteEditSav()">Delete contribution</button>
 </div></div>
 
+<div class="overlay" id="sh-challenge" onclick="oc(this)"><div class="sheet sheet-scroll">
+  <div class="spull"></div><div class="stitle">Challenge settings</div>
+  <div class="fg"><label for="ch-name">Challenge name</label><input type="text" id="ch-name" maxlength="60" placeholder="e.g. Dream fund"></div>
+  <div class="fg"><label for="ch-goal">Linked savings goal</label><select id="ch-goal"><option value="">No goal</option></select></div>
+  <div class="fg"><label for="ch-count">Number of paychecks</label><input type="number" id="ch-count" min="1" max="100" step="1" oninput="renderChallengeAmountInputs()"></div>
+  <div class="ctitle" style="margin-bottom:8px;">Planned savings for each paycheck</div>
+  <div class="challenge-amounts" id="ch-amounts"></div>
+  <p class="challenge-editor-note">Tapping an unfinished heart creates a regular Save Up entry dated today. You can still edit or delete that entry from Plan.</p>
+  <div class="brow"><button class="btn bs" onclick="cl('sh-challenge')">Cancel</button><button class="btn bp" id="ch-save" onclick="saveChallengeSettings()">Save challenge</button></div>
+</div></div>
+
 <div class="overlay" id="sh-cat" onclick="oc(this)"><div class="sheet">
   <div class="spull"></div><div class="stitle">Add category</div>
   <div class="fg"><label>Name</label><input type="text" id="sc-nm" placeholder="e.g. Hair"></div>
@@ -542,6 +598,7 @@ let sb, user, isSignup=false;
 let cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,breakAutoThresholdHours:6,activeShiftStartedAt:null};
 const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name:'Spending money',emoji:'\uD83D\uDCB3'},{id:'other',name:'Other',emoji:'\uD83D\uDCE6'}];
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
+let challengeSchemaReady=false,savingsChallenge=null,challengePaychecks=[],_challengeDraftAmounts=[];
 let cur='today',planPeriod='week',planOffset=0,moneyPeriod='week',moneyOffset=0;
 let _eid=null,_gid=null,_contributionId=null,_lastRecurringSyncDate='',pendingAutoBreakShiftId=null;
 let _ribbonSparkleTimer=null;
@@ -632,7 +689,7 @@ async function handleAuthenticatedUser(nextUser){
   }finally{if(_authLoadPromise===task){_authLoadPromise=null;_authLoadUserId=null;}}
 }
 function handleSignedOut(){hidePersonalRibbon();user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;resetUserData();showAuth();}
-function resetUserData(){shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
+function resetUserData(){shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];_challengeDraftAmounts=[];cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
 function showLoading(message='Loading your data…'){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div class="spinner"></div><div class="loading-txt">'+escapeHtml(message)+'</div>';document.getElementById('auth').style.display='none';}
 function showLoadError(err){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Could not load your data</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;margin-bottom:16px;">'+escapeHtml(err?.message||'Check your connection and try again.')+'</div><button class="btn bp" onclick="retryDataLoad()">Try again</button></div>';}
 function retryDataLoad(){if(user)handleAuthenticatedUser(user);}
@@ -666,7 +723,7 @@ async function loadAll(){
   const uid=user.id;
   pendingAutoBreakShiftId=null;
   try{
-    const[a,b,c,d,e,f,g,h,i,j]=await Promise.all([
+    const[a,b,c,d,e,f,g,h,i,j,k,l]=await Promise.all([
       sb.from('shifts').select('*').eq('user_id',uid),
       sb.from('expenses').select('*').eq('user_id',uid),
       sb.from('recurring').select('*').eq('user_id',uid),
@@ -676,7 +733,9 @@ async function loadAll(){
       sb.from('week_overrides').select('*').eq('user_id',uid),
       sb.from('goal_contributions').select('*').eq('user_id',uid),
       sb.from('active_shifts').select('started_at').eq('user_id',uid).maybeSingle(),
-      sb.from('user_messages').select('messages').eq('user_id',uid).maybeSingle()
+      sb.from('user_messages').select('messages').eq('user_id',uid).maybeSingle(),
+      sb.from('savings_challenges').select('*').eq('user_id',uid).maybeSingle(),
+      sb.from('challenge_paychecks').select('*').eq('user_id',uid).order('paycheck_number')
     ]);
     // Do not replace valid in-memory data with empty arrays after a transient query failure.
     const coreResults=[a,b,c,d,e,f,g,i];
@@ -684,6 +743,17 @@ async function loadAll(){
     if(failedCore)throw failedCore.error;
     if(j.error){console.warn('Personal message ribbon unavailable:',j.error.message);hidePersonalRibbon();}
     else showPersonalRibbon(j.data?.messages||[]);
+    const challengeErr=k.error||l.error;
+    if(challengeErr){
+      if(['42P01','PGRST205'].includes(challengeErr.code)){
+        challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];
+        console.warn('Challenge tables are not installed yet. Run challenge_migration.sql.');
+      }else throw challengeErr;
+    }else{
+      challengeSchemaReady=true;
+      savingsChallenge=k.data?{id:k.data.id,name:k.data.name,goalId:k.data.goal_id||null}:null;
+      challengePaychecks=(l.data||[]).map(r=>({id:r.id,challengeId:r.challenge_id,number:+r.paycheck_number,plannedAmount:+r.planned_amount,contributionId:r.contribution_id||null}));
+    }
     // paid_hours stored on shift; fallback for legacy data: break_taken assumes 30min
     shts=(a.data||[]).map(r=>({
       id:r.id,date:r.date,start:r.start_time,end:r.end_time,hours:+r.hours,note:r.note||'',
@@ -881,13 +951,13 @@ function checkBreakSuggest(){const s=document.getElementById('ts').value,e=docum
 function checkBreakSuggestEdit(){const s=document.getElementById('ss-s').value,e=document.getElementById('ss-e').value;if(s&&e&&shHrs(s,e)>=6)document.getElementById('ss-break').checked=true;}
 
 // ═══ NAV ═══
-const PAGES=['today','history','money','plan','settings'];
-function go(p){PAGES.forEach(x=>{document.getElementById('page-'+x).classList.toggle('on',x===p);document.getElementById('top-'+x).style.display=x===p?'block':'none';document.getElementById('nav-'+x).classList.toggle('on',x===p);});const ribbonWrap=document.getElementById('personal-ribbon-wrap'),activeTop=document.getElementById('top-'+p);if(ribbonWrap&&activeTop)activeTop.after(ribbonWrap);cur=p;rndr(p);}
+const PAGES=['today','history','money','plan','challenge','settings'];
+function go(p){PAGES.forEach(x=>{document.getElementById('page-'+x).classList.toggle('on',x===p);document.getElementById('top-'+x).style.display=x===p?(x==='challenge'?'grid':'flex'):'none';const nav=document.getElementById('nav-'+x);if(nav)nav.classList.toggle('on',x===p);});const ribbonWrap=document.getElementById('personal-ribbon-wrap'),activeTop=document.getElementById('top-'+p);if(ribbonWrap&&activeTop)activeTop.after(ribbonWrap);cur=p;rndr(p);}
 function rndr(p){
   const page=document.getElementById('page-'+p);if(!page)return;
   const previous=page.cloneNode(true);
   try{
-    if(p==='today')renderToday();else if(p==='history')renderHistory();else if(p==='money')renderMoney();else if(p==='plan')renderPlan();else if(p==='settings')renderSettings();
+    if(p==='today')renderToday();else if(p==='history')renderHistory();else if(p==='money')renderMoney();else if(p==='plan')renderPlan();else if(p==='challenge')renderChallenge();else if(p==='settings')renderSettings();
     page.querySelectorAll('.render-warning').forEach(node=>node.remove());
   }catch(err){
     console.error('Page render failed:',p,err);
@@ -1428,6 +1498,159 @@ function renderPlan(){
     (hasGoals?(pContributions.length?'<button type="button" class="mrow mrow-disclosure" aria-expanded="false" aria-controls="plan-saveup-detail" onclick="togglePlanBreakdown(\'plan-saveup-detail\',this)"><span class="mlbl">Save Up ('+pContributions.length+')</span><span class="mval" style="color:var(--gn);">-'+fmtMoney(saveUpTotal)+'</span><span class="gforecast-arrow">⌄</span></button><div class="plan-breakdown" id="plan-saveup-detail" hidden>'+saveUpDetail+'</div>':'')+'<div class="mrow"><span style="font-weight:800;font-size:.9rem;">Left</span><span style="font-weight:800;font-size:1.05rem;color:'+(leftAfterSavings>=0?'var(--gn)':'var(--rd)')+';">'+fmtMoney(leftAfterSavings)+'</span></div>':'');
 }
 
+// ═══ PAYCHECK CHALLENGE ═══
+function renderChallenge(){
+  const title=document.getElementById('challenge-title'),goalLabel=document.getElementById('challenge-goal-label'),content=document.getElementById('challenge-content');
+  const challengeName=savingsChallenge?.name||'Challenge';
+  title.textContent=challengeName;
+  const linkedGoal=savingsChallenge?.goalId?gols.find(g=>g.id===savingsChallenge.goalId):null;
+  goalLabel.textContent=linkedGoal?'For '+linkedGoal.name:'No goal linked';
+  if(!challengeSchemaReady){
+    content.innerHTML='<div class="card challenge-empty"><p>Install the challenge database migration before configuring this page.</p><p><strong>challenge_migration.sql</strong></p></div>';
+    return;
+  }
+  if(!goalHistoryReady){
+    content.innerHTML='<div class="card challenge-empty"><p>The dated Save Up history is not available yet. Run the existing goal forecast and Save Up SQL migrations first.</p></div>';
+    return;
+  }
+  if(!savingsChallenge||!challengePaychecks.length){
+    content.innerHTML='<div class="card challenge-empty"><p>Set up your challenge name, optional savings goal, number of paychecks, and the amount to save from each one.</p><button class="btn bp" onclick="openChallengeEditor()">Set up challenge</button></div>';
+    return;
+  }
+  const completed=challengePaychecks.filter(step=>goalContributions.some(c=>c.id===step.contributionId&&!c.openingBalance)).length;
+  const steps=challengePaychecks.slice().sort((a,b)=>a.number-b.number).map(step=>{
+    const contribution=goalContributions.find(c=>c.id===step.contributionId&&!c.openingBalance);
+    const done=!!contribution,amount=done?contribution.amount:step.plannedAmount;
+    return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+'" data-challenge-step="'+step.number+'" aria-label="Paycheck '+step.number+', '+fmtMoney(amount)+(done?', completed':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+fmtMoney(amount)+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
+  }).join('');
+  content.innerHTML='<div class="challenge-progress"><span>Completed steps</span><strong>'+completed+' / '+challengePaychecks.length+'</strong></div><div class="card"><div class="challenge-grid">'+steps+'</div></div>';
+}
+function openChallengeEditor(){
+  if(!challengeSchemaReady){toast('Run challenge_migration.sql in Supabase first');return;}
+  if(!goalHistoryReady){toast('Run the goal forecast and Save Up SQL migrations first');return;}
+  document.getElementById('ch-name').value=savingsChallenge?.name||'';
+  const goalSelect=document.getElementById('ch-goal');
+  goalSelect.innerHTML='<option value="">No goal</option>'+gols.map(g=>'<option value="'+g.id+'">'+escapeHtml(g.name)+'</option>').join('');
+  goalSelect.value=savingsChallenge?.goalId||'';
+  const ordered=challengePaychecks.slice().sort((a,b)=>a.number-b.number);
+  const count=Math.max(1,ordered.length||5);
+  document.getElementById('ch-count').value=count;
+  _challengeDraftAmounts=Array.from({length:count},(_,i)=>ordered[i]?.plannedAmount||0);
+  document.getElementById('ch-amounts').innerHTML='';
+  renderChallengeAmountInputs();
+  setBusy('ch-save',false,'Save challenge');
+  op('sh-challenge');
+}
+function renderChallengeAmountInputs(){
+  const container=document.getElementById('ch-amounts');
+  if(!container)return;
+  const current=[...container.querySelectorAll('input[data-challenge-amount]')].map(input=>input.value===''?0:Number(input.value));
+  if(current.length)_challengeDraftAmounts=current;
+  const rawCount=document.getElementById('ch-count').value;
+  const count=Number.parseInt(rawCount,10);
+  if(!Number.isInteger(count)||count<1||count>100)return;
+  const values=Array.from({length:count},(_,i)=>_challengeDraftAmounts[i]||0);
+  _challengeDraftAmounts=values;
+  container.innerHTML=values.map((amount,i)=>'<div class="fg"><label for="ch-amount-'+(i+1)+'">Paycheck '+(i+1)+' ($)</label><input type="number" id="ch-amount-'+(i+1)+'" data-challenge-amount="'+(i+1)+'" min="0.01" step="0.01" placeholder="0.00" value="'+(amount>0?Number(amount).toFixed(2):'')+'"></div>').join('');
+}
+async function saveChallengeSettings(){
+  const name=document.getElementById('ch-name').value.trim(),count=Number.parseInt(document.getElementById('ch-count').value,10),goalId=document.getElementById('ch-goal').value||null;
+  if(!name){toast('Enter a challenge name');return;}
+  if(!Number.isInteger(count)||count<1||count>100){toast('Choose between 1 and 100 paychecks');return;}
+  if(goalId&&!gols.some(g=>g.id===goalId)){toast('Selected goal no longer exists');return;}
+  const amounts=Array.from({length:count},(_,i)=>Number(document.getElementById('ch-amount-'+(i+1))?.value));
+  if(amounts.some(amount=>!Number.isFinite(amount)||amount<=0||amount>9999999999)){toast('Enter a positive amount for every paycheck');return;}
+  setBusy('ch-save',true,'Save challenge');
+  try{
+    let savedChallenge;
+    if(savingsChallenge){
+      const{data,error}=await sb.from('savings_challenges').update({name,goal_id:goalId}).eq('id',savingsChallenge.id).eq('user_id',user.id).select().single();
+      if(error)throw error;savedChallenge=data;
+    }else{
+      const{data,error}=await sb.from('savings_challenges').insert({user_id:user.id,name,goal_id:goalId}).select().single();
+      if(error)throw error;savedChallenge=data;
+    }
+    const existing=new Map(challengePaychecks.map(step=>[step.number,step]));
+    for(let i=1;i<=count;i++){
+      const step=existing.get(i);
+      if(step){
+        const{error}=await sb.from('challenge_paychecks').update({planned_amount:amounts[i-1]}).eq('id',step.id).eq('user_id',user.id);
+        if(error)throw error;
+      }else{
+        const{error}=await sb.from('challenge_paychecks').insert({user_id:user.id,challenge_id:savedChallenge.id,paycheck_number:i,planned_amount:amounts[i-1]});
+        if(error)throw error;
+      }
+    }
+    for(const step of challengePaychecks){
+      if(step.number>count){const{error}=await sb.from('challenge_paychecks').delete().eq('id',step.id).eq('user_id',user.id);if(error)throw error;}
+    }
+    const{data:rows,error:rowsError}=await sb.from('challenge_paychecks').select('*').eq('user_id',user.id).eq('challenge_id',savedChallenge.id).order('paycheck_number');
+    if(rowsError)throw rowsError;
+    savingsChallenge={id:savedChallenge.id,name:savedChallenge.name,goalId:savedChallenge.goal_id||null};
+    challengePaychecks=(rows||[]).map(r=>({id:r.id,challengeId:r.challenge_id,number:+r.paycheck_number,plannedAmount:+r.planned_amount,contributionId:r.contribution_id||null}));
+    cl('sh-challenge');toast('Challenge saved ✓');renderChallenge();
+  }catch(e){toast('Error: '+e.message);}
+  finally{setBusy('ch-save',false,'Save challenge');}
+}
+async function activateChallengeStep(number){
+  const step=challengePaychecks.find(item=>item.number===number);if(!step||!savingsChallenge)return;
+  const linked=goalContributions.find(c=>c.id===step.contributionId&&!c.openingBalance);
+  if(linked){
+    openConfirm('Are you sure you want to delete the Save Up record for this completed challenge step?',()=>deleteChallengeContribution(step,linked),'Yes');
+    return;
+  }
+  const button=document.querySelector('[data-challenge-step="'+number+'"]');
+  if(button?.disabled)return;
+  if(!goalHistoryReady){toast('Save Up history is unavailable');return;}
+  const amount=Number(step.plannedAmount),date=todayStr(),goal=savingsChallenge.goalId?gols.find(g=>g.id===savingsChallenge.goalId):null;
+  if(!Number.isFinite(amount)||amount<=0){toast('Invalid paycheck amount');return;}
+  if(button){button.disabled=true;button.classList.add('is-activating');}
+  let contribution=null,previousGoal=null,goalUpdated=false;
+  try{
+    contribution=await dbIns('goal_contributions',{goal_id:goal?.id||null,amount,contribution_date:date,is_opening_balance:false});
+    if(goal){
+      previousGoal={saved:goal.saved,startedOn:goal.startedOn,historyStartedOn:goal.historyStartedOn};
+      const saved=Math.round((goal.saved+amount)*100)/100;
+      const createdDate=goal.createdAt?(()=>{const d=new Date(goal.createdAt);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());})():goal.startedOn;
+      const earliest=[createdDate,goal.startedOn,date].filter(Boolean).sort()[0]||date;
+      await dbUpd('goals',goal.id,{saved,started_on:earliest,history_started_on:earliest});
+      Object.assign(goal,{saved,startedOn:earliest,historyStartedOn:earliest});goalUpdated=true;
+    }
+    const{error:linkError}=await sb.from('challenge_paychecks').update({contribution_id:contribution.id}).eq('id',step.id).eq('user_id',user.id).select('id').single();
+    if(linkError)throw linkError;
+    goalContributions.push({id:contribution.id,goalId:goal?.id||null,amount,date:contribution.contribution_date||date,openingBalance:false,createdAt:contribution.created_at});
+    step.contributionId=contribution.id;
+    if(button){button.disabled=false;button.classList.remove('is-activating');button.classList.add('is-complete','just-completed');const amountEl=button.querySelector('.challenge-amount');if(amountEl)amountEl.textContent=fmtMoney(amount);button.setAttribute('aria-label','Paycheck '+number+', '+fmtMoney(amount)+', completed');setTimeout(()=>button.classList.remove('just-completed'),1100);}
+    const progress=document.querySelector('#challenge-content .challenge-progress strong');if(progress)progress.textContent=goalContributions.filter(c=>challengePaychecks.some(p=>p.contributionId===c.id)&&!c.openingBalance).length+' / '+challengePaychecks.length;
+    toast('Save Up added ✓');
+  }catch(e){
+    if(goalUpdated&&goal&&previousGoal){try{await dbUpd('goals',goal.id,{saved:previousGoal.saved,started_on:previousGoal.startedOn,history_started_on:previousGoal.historyStartedOn});Object.assign(goal,previousGoal);}catch(rollbackError){}}
+    if(contribution){try{await dbDel('goal_contributions',contribution.id);}catch(rollbackError){}}
+    if(button){button.disabled=false;button.classList.remove('is-activating');}
+    toast('Error: '+e.message);
+  }
+}
+async function deleteChallengeContribution(step,contribution){
+  const goal=contribution.goalId?gols.find(g=>g.id===contribution.goalId):null;
+  const previous=goal?{saved:goal.saved,startedOn:goal.startedOn,historyStartedOn:goal.historyStartedOn}:null;
+  try{
+    if(goal){
+      const remaining=goalContributions.filter(x=>x.id!==contribution.id&&x.goalId===goal.id);
+      const createdDate=goal.createdAt?(()=>{const d=new Date(goal.createdAt);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());})():goal.startedOn;
+      const earliest=[createdDate,...remaining.map(x=>x.date)].filter(Boolean).sort()[0]||goal.startedOn;
+      const update={saved:Math.max(0,Math.round((goal.saved-contribution.amount)*100)/100),started_on:earliest,history_started_on:earliest};
+      await dbUpd('goals',goal.id,update);Object.assign(goal,{saved:update.saved,startedOn:earliest,historyStartedOn:earliest});
+    }
+    await dbDel('goal_contributions',contribution.id);
+    goalContributions=goalContributions.filter(x=>x.id!==contribution.id);
+    step.contributionId=null;
+    renderChallenge();toast('Challenge step reset');
+  }catch(e){
+    if(goal&&previous){try{await dbUpd('goals',goal.id,{saved:previous.saved,started_on:previous.startedOn,history_started_on:previous.historyStartedOn});Object.assign(goal,previous);}catch(rollbackError){}}
+    toast('Error: '+e.message);
+  }
+}
+
 // ═══ SETTINGS ═══
 function updateShiftModeControls(){
   const automatic=document.getElementById('s-auto-logging').checked,wrap=document.getElementById('s-auto-break-wrap'),input=document.getElementById('s-break-threshold');
@@ -1663,12 +1886,12 @@ async function saveCat(){
   catch(e){cats.pop();toast('Error: '+e.message);}
 }
 
-function openConfirm(msg,cb){document.getElementById('sh-cm').textContent=msg;document.getElementById('sh-cok').onclick=()=>{cl('sh-confirm');cb&&cb();};op('sh-confirm');}
+function openConfirm(msg,cb,confirmText='Confirm'){document.getElementById('sh-cm').textContent=msg;const button=document.getElementById('sh-cok');button.textContent=confirmText;button.onclick=()=>{cl('sh-confirm');cb&&cb();};op('sh-confirm');}
 
 let _tt;
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('on'),2500);}
 
-['history','money','plan','settings'].forEach(p=>document.getElementById('top-'+p).style.display='none');
+['history','money','plan','challenge','settings'].forEach(p=>document.getElementById('top-'+p).style.display='none');
 </script>
 </body>
 </html>
