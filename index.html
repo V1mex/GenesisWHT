@@ -160,7 +160,7 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 /* PERSONAL MESSAGE RIBBON */
 .ribbon-wrap{width:100%;padding:0;margin:8px 0 15px;}
 .ribbon{position:relative;display:block;width:100%;min-height:72px;padding:19px 24px 11px;border:0;border-radius:0!important;overflow:hidden;text-align:center;color:#fff;background:linear-gradient(118deg,#F9E7A8 0%,#D9AD45 13%,#FFF2BE 27%,#C9942F 42%,#F5D879 57%,#B98528 72%,#F8E6A2 87%,#D4A33B 100%);box-shadow:0 5px 13px rgba(145,102,25,.22),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 4px rgba(112,72,12,.18);}
-.ribbon::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(255,255,255,.96);pointer-events:none;}
+.ribbon::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(255,255,255,.96);border-top:0;background:linear-gradient(to right,rgba(255,255,255,.96) 0 calc(50% - 15px),transparent calc(50% - 15px) calc(50% + 15px),rgba(255,255,255,.96) calc(50% + 15px) 100%) top / 100% 1.5px no-repeat;pointer-events:none;}
 .ribbon-heart{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:22px;height:16px;color:#fff;background:transparent;}
 .ribbon-bow{position:absolute;z-index:3;top:5px;right:13px;width:39px;height:30px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(100,65,10,.22));}
 .ribbon-bow svg{display:block;width:100%;height:100%;overflow:visible;}
