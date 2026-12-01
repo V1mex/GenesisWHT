@@ -184,6 +184,8 @@ input:focus,select:focus{border-color:var(--r4);background:#fff;}
 .challenge-step-label{font-size:.62rem;line-height:1.2;font-weight:800;color:var(--mt);white-space:nowrap;}
 .challenge-heart{position:relative;isolation:isolate;width:100%;max-width:78px;aspect-ratio:100/90;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;}
 .challenge-heart:disabled{opacity:.6;cursor:wait;}
+.challenge-heart.is-none{cursor:not-allowed;opacity:.72;}
+.challenge-heart.is-none .challenge-amount{font-size:clamp(.48rem,2vw,.62rem);letter-spacing:.04em;}
 .challenge-heart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;filter:drop-shadow(0 2px 3px rgba(196,78,112,.16));}
 .challenge-heart .heart-fill{fill:#fff;stroke:#E8698A;stroke-width:3;transition:fill .55s ease,stroke .35s ease;}
 .challenge-heart.is-complete .heart-fill{fill:#E05555;stroke:#C84455;}
@@ -591,6 +593,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     <div id="ch-group-names" class="challenge-amounts"></div>
   </details>
   <div class="brow"><button class="btn bs" onclick="cl('sh-challenge')">Cancel</button><button class="btn bp" id="ch-save" onclick="saveChallengeSettings()">Save challenge</button></div>
+  <button type="button" class="btn bs" id="ch-delete" style="display:none;margin-top:10px;color:var(--rd);background:var(--rdb);" onclick="confirmDeleteChallenge()">Delete challenge</button>
 </div></div>
 
 <div class="overlay" id="sh-cat" onclick="oc(this)"><div class="sheet">
@@ -1554,8 +1557,8 @@ function renderChallenge(){
     const groupName=(savingsChallenge.groupNames||[])[index]||('Month '+(index+1));
     const steps=groupSteps.map(step=>{
       const contribution=goalContributions.find(c=>c.id===step.contributionId);
-      const done=!!contribution,amount=done?contribution.amount:step.plannedAmount;
-      return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+'" data-challenge-step="'+step.number+'" aria-label="Paycheck '+step.number+', '+fmtMoney(amount)+(done?', completed':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+fmtMoney(amount)+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
+      const done=!!contribution,amount=done?contribution.amount:step.plannedAmount,isNone=!done&&Number(amount)===0,amountLabel=isNone?'NONE':fmtMoney(amount);
+      return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+(isNone?' is-none':'')+'" data-challenge-step="'+step.number+'" '+(isNone?'disabled ':'')+'aria-label="Paycheck '+step.number+', '+amountLabel+(done?', completed':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+amountLabel+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
     }).join('');
     groups.push('<section class="challenge-group"><h3 class="challenge-group-title">'+escapeHtml(groupName)+'</h3><div class="challenge-group-grid" style="--group-columns:'+groupColumns+';--group-rows:'+groupRows+'">'+steps+'</div></section>');
   }
@@ -1581,6 +1584,8 @@ function openChallengeEditor(){
   renderChallengeAmountInputs();
   renderChallengeGroupingInputs();
   setBusy('ch-save',false,'Save challenge');
+  const advanced=document.querySelector('#sh-challenge .challenge-advanced');if(advanced)advanced.open=false;
+  const deleteButton=document.getElementById('ch-delete');if(deleteButton)deleteButton.style.display=savingsChallenge?'block':'none';
   op('sh-challenge');
 }
 let _challengeDraftGroupNames=[];
@@ -1612,7 +1617,7 @@ function renderChallengeAmountInputs(){
   if(!Number.isInteger(count)||count<1||count>100)return;
   const values=Array.from({length:count},(_,i)=>_challengeDraftAmounts[i]||0);
   _challengeDraftAmounts=values;
-  container.innerHTML=values.map((amount,i)=>'<div class="fg"><label for="ch-amount-'+(i+1)+'">Paycheck '+(i+1)+' ($)</label><input type="number" id="ch-amount-'+(i+1)+'" data-challenge-amount="'+(i+1)+'" min="0.01" step="0.01" placeholder="0.00" value="'+(amount>0?Number(amount).toFixed(2):'')+'"></div>').join('');
+  container.innerHTML=values.map((amount,i)=>'<div class="fg"><label for="ch-amount-'+(i+1)+'">Paycheck '+(i+1)+' ($)</label><input type="number" id="ch-amount-'+(i+1)+'" data-challenge-amount="'+(i+1)+'" min="0" step="0.01" placeholder="0.00" value="'+(Number(amount)>0?Number(amount).toFixed(2):'0')+'"></div>').join('');
   renderChallengeGroupingInputs();
 }
 async function saveChallengeSettings(){
@@ -1623,7 +1628,7 @@ async function saveChallengeSettings(){
   if(goalId&&!gols.some(g=>g.id===goalId)){toast('Selected goal no longer exists');return;}
   if(!Number.isInteger(groupsPerRow)||groupsPerRow<1||groupsPerRow>4||!Number.isInteger(groupColumns)||groupColumns<1||groupColumns>5||!Number.isInteger(groupRows)||groupRows<1||groupRows>10||!Number.isInteger(paychecksPerGroup)||paychecksPerGroup<1||paychecksPerGroup>100){toast('Check the advanced grouping values');return;}
   const amounts=Array.from({length:count},(_,i)=>Number(document.getElementById('ch-amount-'+(i+1))?.value));
-  if(amounts.some(amount=>!Number.isFinite(amount)||amount<=0||amount>9999999999)){toast('Enter a positive amount for every paycheck');return;}
+  if(amounts.some(amount=>!Number.isFinite(amount)||amount<0||amount>9999999999)){toast('Enter an amount of 0 or more for every paycheck');return;}
   const groupCount=Math.ceil(count/paychecksPerGroup);
   const groupNames=Array.from({length:groupCount},(_,i)=>(document.getElementById('ch-group-name-'+(i+1))?.value||'').trim()||('Month '+(i+1)));
   setBusy('ch-save',true,'Save challenge');
@@ -1677,6 +1682,21 @@ async function saveChallengeSettings(){
   }catch(e){toast('Error: '+(e?.message||String(e)));}
   finally{setBusy('ch-save',false,'Save challenge');}
 }
+function confirmDeleteChallenge(){
+  if(!savingsChallenge)return;
+  openConfirm('Delete this challenge? Its Paycheck layout and settings will be removed. Existing Save Up entries will remain in Plan and your goal balance will not change.',deleteChallenge,'Delete');
+}
+async function deleteChallenge(){
+  if(!savingsChallenge)return;
+  const button=document.getElementById('ch-delete');if(button)button.disabled=true;
+  try{
+    const{error}=await sb.from('savings_challenges').delete().eq('id',savingsChallenge.id).eq('user_id',user.id);
+    if(error)throw error;
+    savingsChallenge=null;challengePaychecks=[];
+    cl('sh-challenge');renderChallenge();toast('Challenge deleted');
+  }catch(e){toast('Error: '+(e?.message||String(e)));}
+  finally{if(button)button.disabled=false;}
+}
 async function activateChallengeStep(number){
   const step=challengePaychecks.find(item=>item.number===number);if(!step||!savingsChallenge)return;
   const linked=goalContributions.find(c=>c.id===step.contributionId);
@@ -1688,7 +1708,7 @@ async function activateChallengeStep(number){
   if(button?.disabled)return;
   if(!goalHistoryReady){toast('Save Up history is unavailable');return;}
   const amount=Number(step.plannedAmount),date=todayStr(),goal=savingsChallenge.goalId?gols.find(g=>g.id===savingsChallenge.goalId):null;
-  if(!Number.isFinite(amount)||amount<=0){toast('Invalid paycheck amount');return;}
+  if(!Number.isFinite(amount)||amount<=0){if(amount===0)toast('This paycheck is set to NONE');else toast('Invalid paycheck amount');return;}
   if(button){button.disabled=true;button.classList.add('is-activating');}
   let contribution=null,previousGoal=null,goalUpdated=false;
   try{
