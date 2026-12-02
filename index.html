@@ -336,7 +336,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
           <div class="fg"><label>End time</label><input type="time" id="te" onchange="checkBreakSuggest()"></div>
         </div>
         <div class="fg"><label>Note (optional)</label><input type="text" id="tn" placeholder="e.g. extra shift"></div>
-        <div class="trow"><label for="t-break" id="t-break-lbl">30-min break deducted?</label><input type="checkbox" class="tcb" id="t-break"></div>
+        <div class="trow" id="t-break-row"><label for="t-break" id="t-break-lbl">30-min break deducted?</label><input type="checkbox" class="tcb" id="t-break"></div>
         <button class="btn bp" onclick="logShift()">Log shift</button>
       </div>
       <div id="td-auto-form" hidden>
@@ -431,7 +431,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   </div>
   <div class="page" id="page-challenge"><div class="challenge-content" id="challenge-content"></div></div>
 
-  <div class="ptop" id="top-settings" style="display:none;"><div class="ptop-copy"><h1>Settings</h1><p class="sub">Set once, change whenever</p></div><button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button></div>
+  <div class="ptop" id="top-settings" style="display:none;"><div class="ptop-copy"><h1>Settings</h1><p class="sub">Set once, change whenever</p></div></div>
   <div class="page" id="page-settings">
     <div class="card">
       <div class="ctitle">Pay rates</div>
@@ -482,7 +482,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
     <div class="card">
       <div class="ctitle">Advanced</div>
       <div class="fg"><label>Mandatory break duration (minutes)</label><input type="number" id="s-brk" placeholder="30" min="0" max="120"></div>
-      <p class="snote">Used for Manual shifts and when Automatic break logging is enabled. When Automatic break logging is off, you enter the break duration separately for each automatic shift. Changing this does not affect already-logged shifts.</p>
+      <p class="snote">Used for Manual shifts and when Automatic break logging is enabled. When Automatic break logging is off, you confirm the break and enter its duration after each newly logged shift. Changing this does not affect already-logged shifts.</p>
     </div>
     <button class="btn bp" onclick="saveCfg()">Save settings</button>
     <button class="btn bs" style="margin-top:10px;" onclick="openConfirm('Log out?',logout)">Log out</button>
@@ -523,7 +523,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   <button class="btn bs" id="ss-del" style="margin-top:8px;color:var(--rd);background:var(--rdb);display:none;" onclick="delEditShift()">Delete shift</button>
 </div></div>
 
-<div class="overlay" id="sh-auto-break-duration" onclick="oc(this)"><div class="sheet">
+<div class="overlay" id="sh-auto-break-duration"><div class="sheet">
   <div class="spull"></div><div class="stitle">How long was your break?</div>
   <p class="snote" id="auto-break-duration-sub" style="margin-bottom:4px;">Choose the break duration in minutes.</p>
   <div class="break-duration-options" role="group" aria-label="Break duration presets">
@@ -535,7 +535,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   </div>
   <div class="fg break-duration-custom"><label for="auto-break-custom-minutes">Or enter another number of minutes</label><input type="number" id="auto-break-custom-minutes" min="1" step="1" inputmode="numeric" placeholder="Custom minutes" oninput="updateAutoBreakCustomDuration()"></div>
   <button type="button" class="btn bp break-duration-save" id="auto-break-duration-save" onclick="saveAutoBreakDuration()" disabled>Save</button>
-  <button type="button" class="btn bs break-duration-cancel" onclick="cl('sh-auto-break-duration')">Cancel</button>
+  <button type="button" class="btn bs break-duration-cancel" onclick="cancelAutoBreakDuration()">Cancel</button>
 </div></div>
 
 <div class="overlay" id="sh-hrs-detail" onclick="oc(this)"><div class="sheet sheet-scroll">
@@ -654,7 +654,7 @@ const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
 let challengeSchemaReady=false,savingsChallenge=null,challengePaychecks=[],_challengeDraftAmounts=[];
 let cur='today',planPeriod='week',planOffset=0,moneyPeriod='week',moneyOffset=0;
-let _eid=null,_gid=null,_contributionId=null,_lastRecurringSyncDate='',pendingAutoBreakShiftId=null,_pendingAutoBreakMinutes=null;
+let _eid=null,_gid=null,_contributionId=null,_lastRecurringSyncDate='',pendingAutoBreakShiftId=null,pendingManualBreakShiftId=null,_pendingAutoBreakMinutes=null;
 let _ribbonSparkleTimer=null;
 
 // ═══ BOOT ═══
@@ -742,8 +742,8 @@ async function handleAuthenticatedUser(nextUser){
     else showLoadError(err);
   }finally{if(_authLoadPromise===task){_authLoadPromise=null;_authLoadUserId=null;}}
 }
-function handleSignedOut(){hidePersonalRibbon();user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;resetUserData();showAuth();}
-function resetUserData(){shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];_challengeDraftAmounts=[];cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
+function handleSignedOut(){hidePersonalRibbon();user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;resetUserData();showAuth();}
+function resetUserData(){pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];_challengeDraftAmounts=[];cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
 function showLoading(message='Loading your data…'){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div class="spinner"></div><div class="loading-txt">'+escapeHtml(message)+'</div>';document.getElementById('auth').style.display='none';}
 function showLoadError(err){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Could not load your data</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;margin-bottom:16px;">'+escapeHtml(err?.message||'Check your connection and try again.')+'</div><button class="btn bp" onclick="retryDataLoad()">Try again</button></div>';}
 function retryDataLoad(){if(user)handleAuthenticatedUser(user);}
@@ -776,6 +776,7 @@ async function signInWithGoogle(){
 async function loadAll(){
   const uid=user.id;
   pendingAutoBreakShiftId=null;
+  pendingManualBreakShiftId=null;
   try{
     const[a,b,c,d,e,f,g,h,i,j,k,l]=await Promise.all([
       sb.from('shifts').select('*').eq('user_id',uid),
@@ -838,10 +839,9 @@ async function loadAll(){
       await sb.from('user_settings').insert({user_id:uid,base_rate:18,ot_rate:27,ot_threshold:40,week_start_day:4,starting_owed:0,tax_rate:0,break_minutes:30,weekly_savings_target:0,automatic_shift_logging:false,automatic_break_logging:true,break_auto_threshold_hours:6,categories:DEF_CATS});
       cfg.activeShiftStartedAt=i.data?.started_at||null;
     }
-    if(cfg.automaticShiftLogging){
-      const unresolvedToday=shts.find(x=>x.date===todayStr()&&x.breakTaken===null);
-      pendingAutoBreakShiftId=unresolvedToday?.id||null;
-    }
+    const unresolvedToday=shts.find(x=>x.date===todayStr()&&x.breakTaken===null);
+    if(cfg.automaticShiftLogging)pendingAutoBreakShiftId=unresolvedToday?.id||null;
+    else if(!cfg.automaticBreakLogging)pendingManualBreakShiftId=unresolvedToday?.id||null;
     if(!goalHistoryReady)toast('Savings forecasts need the SQL migration: goal_forecast_migration.sql');
     try{
       await syncRecurringExpenses();
@@ -997,8 +997,9 @@ function getPeriodRange(type,off){
 // Update break label text from current settings
 function updateBreakLabels(){
   const lbl=(cfg.breakMinutes||30)+'-min break deducted?';
-  const a=document.getElementById('t-break-lbl'),b=document.getElementById('ss-break-lbl');
+  const a=document.getElementById('t-break-lbl'),b=document.getElementById('ss-break-lbl'),row=document.getElementById('t-break-row');
   if(a)a.textContent=lbl;if(b)b.textContent=lbl;
+  if(row)row.style.display=cfg.automaticBreakLogging?'flex':'none';
 }
 
 function checkBreakSuggest(){const s=document.getElementById('ts').value,e=document.getElementById('te').value;if(s&&e&&shHrs(s,e)>=6)document.getElementById('t-break').checked=true;}
@@ -1047,15 +1048,16 @@ function renderToday(){
   const ex=shts.find(s=>s.date===ds);
   const autoMode=cfg.automaticShiftLogging,activeStart=cfg.activeShiftStartedAt?new Date(cfg.activeShiftStartedAt):null;
   const activeValid=activeStart&&!Number.isNaN(activeStart.getTime());
-  const pendingBreakShift=pendingAutoBreakShiftId?shts.find(s=>s.id===pendingAutoBreakShiftId):null;
+  const pendingBreakId=pendingAutoBreakShiftId||pendingManualBreakShiftId;
+  const pendingBreakShift=pendingBreakId?shts.find(s=>s.id===pendingBreakId):null;
   const waitingForBreak=!!pendingBreakShift;
   const shownShift=waitingForBreak?null:ex;
   document.getElementById('td-logged').style.display=shownShift?'block':'none';
-  document.getElementById('td-form').style.display=(autoMode&&waitingForBreak)||!ex?'block':'none';
-  document.getElementById('td-manual-form').style.display=autoMode?'none':'block';
+  document.getElementById('td-form').style.display=waitingForBreak||!ex?'block':'none';
+  document.getElementById('td-manual-form').style.display=(autoMode||waitingForBreak)?'none':'block';
   const autoPanel=document.getElementById('td-auto-form');
-  autoPanel.hidden=!autoMode;
-  if(autoMode){
+  autoPanel.hidden=!autoMode&&!waitingForBreak;
+  if(autoMode||waitingForBreak){
     const status=document.getElementById('auto-shift-status'),startBtn=document.getElementById('auto-start-btn'),endBtn=document.getElementById('auto-end-btn'),breakPrompt=document.getElementById('auto-break-prompt');
     // Mutually exclusive states: Start -> End (+ start hint) -> Break question -> Today's shift.
     startBtn.hidden=activeValid||waitingForBreak||!!ex;
@@ -1084,24 +1086,28 @@ function renderToday(){
 }
 
 async function logShift(){
-  const s=document.getElementById('ts').value,e=document.getElementById('te').value,n=document.getElementById('tn').value.trim(),bt=document.getElementById('t-break').checked;
+  const s=document.getElementById('ts').value,e=document.getElementById('te').value,n=document.getElementById('tn').value.trim();
+  const askAboutBreak=!cfg.automaticBreakLogging,bt=askAboutBreak?false:document.getElementById('t-break').checked;
   if(!s||!e){toast('Enter start and end time');return;}
   const h=shHrs(s,e);if(h<=0){toast('End time must be after start');return;}
-  // paid_hours stored at time of logging — independent of future settings changes
+  // When Auto breaks is off, save the shift as awaiting an answer and ask immediately afterward.
   const ph=bt?Math.max(0,h-cfg.breakMinutes/60):h;
   const btn=document.querySelector('#td-form .btn');btn.textContent='Saving...';btn.disabled=true;
   try{
-    const ds=todayStr(),ex=shts.find(x=>x.date===ds);
+    const ds=todayStr(),ex=shts.find(x=>x.date===ds);let savedShift;
     if(ex){
-      await dbUpd('shifts',ex.id,{start_time:s,end_time:e,hours:h,note:n,break_taken:bt,paid_hours:ph});
-      Object.assign(ex,{start:s,end:e,hours:h,note:n,breakTaken:bt,paidHours:ph});
+      await dbUpd('shifts',ex.id,{start_time:s,end_time:e,hours:h,note:n,break_taken:askAboutBreak?null:bt,paid_hours:ph});
+      Object.assign(ex,{start:s,end:e,hours:h,note:n,breakTaken:askAboutBreak?null:bt,paidHours:ph});
+      savedShift=ex;
     }else{
-      const row=await dbIns('shifts',{date:ds,start_time:s,end_time:e,hours:h,note:n,break_taken:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold});
-      shts.push({id:row.id,date:ds,start:s,end:e,hours:h,note:n,breakTaken:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold});
+      const row=await dbIns('shifts',{date:ds,start_time:s,end_time:e,hours:h,note:n,break_taken:askAboutBreak?null:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold});
+      savedShift={id:row.id,date:ds,start:s,end:e,hours:h,note:n,breakTaken:askAboutBreak?null:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold};
+      shts.push(savedShift);
     }
     ['ts','te','tn'].forEach(x=>document.getElementById(x).value='');
     document.getElementById('t-break').checked=false;
-    toast('\u273F Shift logged!');renderToday();
+    if(askAboutBreak)pendingManualBreakShiftId=savedShift.id;
+    toast('Shift logged!');renderToday();
   }catch(err){toast('Error: '+err.message);}finally{btn.textContent='Log shift';btn.disabled=false;}
 }
 async function setActiveShiftStartedAt(value){
@@ -1150,15 +1156,29 @@ async function endAutoShift(){
   }
   await saveAutoShiftEnd(startAt,endAt,hours>=threshold&&cfg.breakMinutes>0,hours<threshold&&cfg.breakMinutes>0);
 }
+function getPendingBreakContext(){
+  const manual=!!pendingManualBreakShiftId,id=manual?pendingManualBreakShiftId:pendingAutoBreakShiftId;
+  return{id,kind:manual?'manual':'automatic',shift:id?shts.find(x=>x.id===id):null};
+}
+function cancelAutoBreakDuration(){
+  cl('sh-auto-break-duration');
+  if(pendingAutoBreakShiftId||pendingManualBreakShiftId){
+    document.getElementById('auto-break-yes').disabled=false;
+    document.getElementById('auto-break-no').disabled=false;
+  }
+}
 function openAutoBreakDuration(){
-  const pending=pendingAutoBreakShiftId?shts.find(x=>x.id===pendingAutoBreakShiftId):null;
+  const pending=getPendingBreakContext().shift;
   if(!pending)return;
   _pendingAutoBreakMinutes=null;
   document.querySelectorAll('.break-duration-option').forEach(button=>{button.classList.remove('on');button.setAttribute('aria-pressed','false');});
   const input=document.getElementById('auto-break-custom-minutes'),maxMinutes=Math.max(1,Math.floor(pending.hours*60));input.value='';input.max=maxMinutes;
   document.querySelectorAll('.break-duration-option').forEach(button=>{button.disabled=Number(button.dataset.minutes)>maxMinutes;});
-  document.getElementById('auto-break-duration-sub').textContent='Your shift lasted '+pending.hours.toFixed(2)+' hours. Choose the break duration in minutes.';
   document.getElementById('auto-break-duration-save').disabled=true;
+  // Preselect the usual 30-minute break when it fits within the shift.
+  const defaultOption=[...document.querySelectorAll('.break-duration-option')].find(button=>Number(button.dataset.minutes)===30&&!button.disabled);
+  if(defaultOption)chooseAutoBreakDuration(30,defaultOption);
+  document.getElementById('auto-break-duration-sub').textContent='Your shift lasted '+pending.hours.toFixed(2)+' hours. Choose the break duration in minutes.';
   op('sh-auto-break-duration');
 }
 function chooseAutoBreakDuration(minutes,button){
@@ -1179,30 +1199,34 @@ function updateAutoBreakCustomDuration(){
 async function saveAutoBreakDuration(){
   const input=document.getElementById('auto-break-custom-minutes'),raw=input.value.trim();
   const minutes=raw?Number(raw):_pendingAutoBreakMinutes;
-  const pending=pendingAutoBreakShiftId?shts.find(x=>x.id===pendingAutoBreakShiftId):null;
+  const pending=getPendingBreakContext().shift;
   if(!pending||!Number.isInteger(minutes)||minutes<=0||minutes>pending.hours*60){toast('Enter a valid break duration within the shift length');return;}
   const save=document.getElementById('auto-break-duration-save');save.disabled=true;save.textContent='Saving...';
   await resolveAutoBreak(true,minutes);
   save.textContent='Save';
 }
 async function resolveAutoBreak(breakTaken,specifiedMinutes=null){
-  const pending=pendingAutoBreakShiftId?shts.find(x=>x.id===pendingAutoBreakShiftId):null;
+  const context=getPendingBreakContext(),pending=context.shift;
   if(!pending)return;
-  if(breakTaken&&!cfg.automaticBreakLogging&&specifiedMinutes==null){openAutoBreakDuration();return;}
-  const yes=document.getElementById('auto-break-yes'),no=document.getElementById('auto-break-no');
-  yes.disabled=true;no.disabled=true;
+  if(breakTaken&&!cfg.automaticBreakLogging&&specifiedMinutes==null){
+    document.getElementById('auto-break-yes').disabled=true;
+    document.getElementById('auto-break-no').disabled=true;
+    openAutoBreakDuration();return;
+  }
+  const buttons=[document.getElementById('auto-break-yes'),document.getElementById('auto-break-no')];
+  buttons.forEach(button=>{if(button)button.disabled=true;});
   try{
     // NULL is reserved for an unanswered prompt. Actual break duration is reflected in paid_hours.
     const deductionMinutes=breakTaken?(specifiedMinutes==null?cfg.breakMinutes:Number(specifiedMinutes)):0;
     const paidHours=breakTaken?Math.max(0,pending.hours-deductionMinutes/60):pending.hours;
     await dbUpd('shifts',pending.id,{break_taken:breakTaken,paid_hours:paidHours});
     pending.breakTaken=breakTaken;pending.paidHours=paidHours;
-    pendingAutoBreakShiftId=null;_pendingAutoBreakMinutes=null;
+    pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;_pendingAutoBreakMinutes=null;
     cl('sh-auto-break-duration');
     toast(breakTaken?'Break recorded':'Shift saved without a break');
     renderToday();
   }catch(e){
-    yes.disabled=false;no.disabled=false;
+    buttons.forEach(button=>{if(button)button.disabled=false;});
     document.getElementById('auto-break-duration-save').disabled=false;
     toast('Could not update the break: '+e.message);
   }
@@ -1847,7 +1871,7 @@ async function saveCfg(){
   if(weeklySavingsTarget<0){toast('Custom weekly savings target cannot be negative');return;}
   if(automaticShiftLogging&&automaticBreakLogging&&(!Number.isFinite(breakAutoThresholdHours)||breakAutoThresholdHours<0.25||breakAutoThresholdHours>24)){toast('Break threshold must be between 0.25 and 24 hours');return;}
   if(cfg.activeShiftStartedAt&&!automaticShiftLogging){toast('Finish the active automatic shift before switching to Manual');document.getElementById('s-auto-logging').checked=true;updateShiftModeControls();return;}
-  if(pendingAutoBreakShiftId&&(automaticShiftLogging!==cfg.automaticShiftLogging||automaticBreakLogging!==cfg.automaticBreakLogging)){
+  if((pendingAutoBreakShiftId||pendingManualBreakShiftId)&&(automaticShiftLogging!==cfg.automaticShiftLogging||automaticBreakLogging!==cfg.automaticBreakLogging)){
     toast('Answer the pending break question before changing automatic logging settings');
     document.getElementById('s-auto-logging').checked=cfg.automaticShiftLogging;
     document.getElementById('s-auto-break-logging').checked=cfg.automaticBreakLogging;
