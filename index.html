@@ -568,8 +568,10 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
 <div class="overlay" id="sh-rec" onclick="oc(this)"><div class="sheet">
   <div class="spull"></div><div class="stitle">Add recurring payment</div>
   <div class="fg"><label>Name</label><input type="text" id="sr-nm" placeholder="e.g. Spotify"></div>
-  <div class="fg"><label>Amount ($/month)</label><input type="number" id="sr-am" step="0.01" placeholder="0.00"></div>
-  <div class="fg"><label>Day of month</label><input type="number" id="sr-dy" min="1" max="31" placeholder="1"></div>
+  <div class="fg"><label>Amount ($ per occurrence)</label><input type="number" id="sr-am" step="0.01" placeholder="0.00"></div>
+  <div class="fg" id="sr-day-wrap"><label>Day of month</label><input type="number" id="sr-dy" min="1" max="31" placeholder="1"></div>
+  <div class="fg"><label>Repeat</label><select id="sr-frequency" onchange="toggleRecFrequency()"><option value="monthly" selected>Monthly</option><option value="weekly">Weekly</option><option value="custom">Custom</option></select></div>
+  <div class="fg" id="sr-interval-wrap" hidden><label>Repeat every (days)</label><input type="number" id="sr-interval" min="1" max="3650" step="1" placeholder="e.g. 14"></div>
   <div class="brow"><button class="btn bs" onclick="cl('sh-rec')">Cancel</button><button class="btn bp" id="sr-save" onclick="saveRec()">Add</button></div>
 </div></div>
 
@@ -817,7 +819,7 @@ async function loadAll(){
       paidHours:r.paid_hours!=null?+r.paid_hours:(r.break_taken?Math.max(0,+r.hours-0.5):+r.hours)
     }));
     exps=(b.data||[]).map(r=>({id:r.id,name:r.name,amount:+r.amount,catId:r.cat_id,date:r.date,recurringId:r.recurring_id||null,recurringOccurrenceDate:r.recurring_occurrence_date||null}));
-    recs=(c.data||[]).map(r=>({id:r.id,name:r.name,amount:+r.amount,day:r.day_of_month,startedOn:r.started_on||todayStr(),endedOn:r.ended_on||null,createdAt:r.created_at||null}));
+    recs=(c.data||[]).map(r=>({id:r.id,name:r.name,amount:+r.amount,day:r.day_of_month,frequency:r.frequency||'monthly',intervalDays:+r.interval_days||null,startedOn:r.started_on||todayStr(),endedOn:r.ended_on||null,createdAt:r.created_at||null}));
     pays=(d.data||[]).map(r=>({id:r.id,amount:+r.amount,date:r.date,note:r.note||''}));
     gols=(e.data||[]).map(r=>({id:r.id,name:r.name,target:+r.target,saved:+r.saved,startedOn:r.started_on||todayStr(),historyStartedOn:r.history_started_on||todayStr(),createdAt:r.created_at||null}));
     goalHistoryReady=!h.error;
@@ -1029,7 +1031,8 @@ function rndr(p){
 // ═══ TODAY ═══
 function renderToday(){
   const now=new Date(),ds=todayStr(),ws=getPayPeriodStart(ds),periodRange=getPayPeriodRange(ws),we=periodRange.end;
-  document.getElementById('hd').textContent='Today, '+now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  const day=now.getDate(),suffix=(day%100>=11&&day%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');
+  document.getElementById('hd').textContent='Today’s '+now.toLocaleDateString('en-US',{weekday:'short',month:'short'})+' '+day+suffix;
   document.getElementById('hw').textContent='Week of '+fmtRng(periodRange.start,we);
   updateBreakLabels();
   const wss=getPayPeriodShifts(ws);
@@ -1361,12 +1364,24 @@ async function toggleWeekOverride(ws,on){
   }catch(e){toast('Error: '+e.message);}
 }
 
-// Monthly recurring dates are clamped to month-end (e.g. day 31 -> Feb 28/29).
+// Generate due dates for monthly, weekly, and custom-day recurring rules.
+// Monthly dates are clamped to month-end (e.g. day 31 -> Feb 28/29).
 function recurringDueDates(rule,start,end){
   const from=rule.startedOn&&rule.startedOn>start?rule.startedOn:start;
   const to=rule.endedOn&&rule.endedOn<end?rule.endedOn:end;
   if(!from||!to||from>to)return [];
-  const out=[],a=dateFromStr(from),b=dateFromStr(to);
+  const out=[],a=dateFromStr(rule.startedOn||from),b=dateFromStr(to);
+  const frequency=rule.frequency||'monthly';
+  if(frequency==='weekly'||frequency==='custom'){
+    const interval=frequency==='weekly'?7:Math.max(1,Math.trunc(Number(rule.intervalDays)||1));
+    const dayMs=86400000,anchor=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),a.getUTCDate());
+    const fromDate=dateFromStr(from),fromMs=Date.UTC(fromDate.getUTCFullYear(),fromDate.getUTCMonth(),fromDate.getUTCDate());
+    const toMs=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate());
+    let offset=Math.max(0,Math.ceil((fromMs-anchor)/dayMs));
+    offset=Math.ceil(offset/interval)*interval;
+    for(let ms=anchor+offset*dayMs;ms<=toMs;ms+=interval*dayMs)out.push(dateToStr(new Date(ms)));
+    return out;
+  }
   let y=a.getUTCFullYear(),m=a.getUTCMonth();
   const lastY=b.getUTCFullYear(),lastM=b.getUTCMonth();
   const rawDay=Number(rule.day);
@@ -1483,7 +1498,7 @@ function renderMoney(){
   const rEl=document.getElementById('recs-list'),rtEl=document.getElementById('rec-tot');
   if(!activeRecs.length){rEl.innerHTML='<div class="empty" style="padding:12px 0 2px;"><p>No active recurring rules</p></div>';}
   else{
-    rEl.innerHTML=activeRecs.map(r=>'<div class="litem"><div class="lico">\uD83D\uDD01</div><div class="linf"><div class="lname">'+r.name+'</div><div class="lsub">Every month, day '+r.day+'</div></div><div class="lact"><span class="lamt">'+fmtMoney(r.amount)+'/mo</span><button class="btn bs bsm" onclick="openConfirm(\'Remove '+r.name+'?\',()=>delRec(\''+r.id+'\'))">&#10005;</button></div></div>').join('');
+    rEl.innerHTML=activeRecs.map(r=>{const freq=r.frequency||'monthly',desc=freq==='monthly'?'Monthly · day '+r.day:freq==='weekly'?'Every 7 days':'Every '+r.intervalDays+' days';return '<div class="litem"><div class="lico">\uD83D\uDD01</div><div class="linf"><div class="lname">'+r.name+'</div><div class="lsub">'+desc+'</div></div><div class="lact"><span class="lamt">'+fmtMoney(r.amount)+'/time</span><button class="btn bs bsm" onclick="openConfirm(\'Remove '+r.name+'?\',()=>delRec(\''+r.id+'\'))">&#10005;</button></div></div>';}).join('');
   }
   const regularTotal=regularP.reduce((sum,r)=>sum+r.amount,0);
   const regularLabel=moneyPeriod==='week'?'Regular expenses this week':moneyPeriod==='month'?'Regular expenses this month':'Regular expenses this year';
@@ -1492,7 +1507,7 @@ function renderMoney(){
     const countLabel=moneyPeriod==='year'&&r.count>1?' ('+r.count+' times)':'';
     return '<div class="litem"><div class="lico">\uD83D\uDD01</div><div class="linf"><div class="lname">'+r.name+countLabel+'</div><div class="lsub"><strong>Regular Expense</strong> · '+dateLabel+'</div></div><div class="lact"><span class="lamt">'+fmtMoney(moneyPeriod==='year'?r.total:r.amount)+'</span></div></div>';
   }).join(''):'<div class="empty" style="padding:12px 0 2px;"><p>No regular expenses in this period</p></div>';
-  rtEl.innerHTML=(activeRecs.length?'<hr><div class="mrow"><span class="mlbl">Current rules total (reference)</span><span class="mval" style="color:var(--r4);">'+fmtMoney(activeRecs.reduce((sum,r)=>sum+r.amount,0))+'/mo</span></div>':'')+
+  rtEl.innerHTML=(activeRecs.length?'<hr><div class="mrow"><span class="mlbl">Total per occurrence (reference)</span><span class="mval" style="color:var(--r4);">'+fmtMoney(activeRecs.reduce((sum,r)=>sum+r.amount,0))+'</span></div>':'')+
     '<div class="mrow"><span class="mlbl">'+regularLabel+'</span><span class="mval" style="color:var(--rd);">-'+fmtMoney(regularTotal)+'</span></div>'+regularDetail;
 }
 
@@ -1951,15 +1966,17 @@ async function savePay(){
 }
 async function delPay(id){try{await dbDel('payments_received',id);pays=pays.filter(p=>p.id!==id);renderMoney();}catch(e){toast('Error: '+e.message);}}
 
-function openRecSh(){['sr-nm','sr-am','sr-dy'].forEach(x=>document.getElementById(x).value='');setBusy('sr-save',false,'Add');op('sh-rec');}
+function toggleRecFrequency(){const frequency=document.getElementById('sr-frequency').value;document.getElementById('sr-day-wrap').hidden=frequency!=='monthly';document.getElementById('sr-interval-wrap').hidden=frequency!=='custom';}
+function openRecSh(){['sr-nm','sr-am','sr-dy','sr-interval'].forEach(x=>document.getElementById(x).value='');document.getElementById('sr-frequency').value='monthly';toggleRecFrequency();setBusy('sr-save',false,'Add');op('sh-rec');}
 async function saveRec(){
-  const nm=document.getElementById('sr-nm').value.trim(),am=parseFloat(document.getElementById('sr-am').value),dy=parseInt(document.getElementById('sr-dy').value)||1;
+  const nm=document.getElementById('sr-nm').value.trim(),am=parseFloat(document.getElementById('sr-am').value),frequency=document.getElementById('sr-frequency').value,dy=parseInt(document.getElementById('sr-dy').value)||1,intervalDays=parseInt(document.getElementById('sr-interval').value);
   if(!nm||isNaN(am)||am<=0){toast('Enter name and amount');return;}
+  if(frequency==='custom'&&(!Number.isInteger(intervalDays)||intervalDays<1||intervalDays>3650)){toast('Enter a repeat interval from 1 to 3650 days');return;}
   setBusy('sr-save',true,'Add');
   try{
     const startedOn=todayStr();
-    const row=await dbIns('recurring',{name:nm,amount:am,day_of_month:dy,started_on:startedOn});
-    recs.push({id:row.id,name:nm,amount:am,day:dy,startedOn:row.started_on||startedOn,endedOn:null});
+    const row=await dbIns('recurring',{name:nm,amount:am,day_of_month:dy,frequency,interval_days:frequency==='custom'?intervalDays:null,started_on:startedOn});
+    recs.push({id:row.id,name:nm,amount:am,day:dy,frequency,intervalDays:frequency==='custom'?intervalDays:null,startedOn:row.started_on||startedOn,endedOn:null});
     try{await syncRecurringExpenses();_lastRecurringSyncDate=todayStr();}catch(syncErr){toast('Rule saved, but expense history needs the SQL migration: '+syncErr.message);}
     cl('sh-rec');toast('Added \u2713');renderMoney();renderPlan();
   }catch(e){toast('Error: '+e.message);}finally{setBusy('sr-save',false,'Add');}
