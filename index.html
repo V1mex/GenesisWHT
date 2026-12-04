@@ -29,6 +29,11 @@ body.keyboard-open{overscroll-behavior-y:contain;}
 .auth-sub{font-size:.8rem;color:var(--mt);font-weight:500;text-align:center;margin:4px 0 22px;}
 .auth-err{background:var(--rdb);color:var(--rd);border-radius:10px;padding:10px 12px;font-size:.82rem;font-weight:600;margin-bottom:12px;display:none;}
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:600;flex-direction:column;gap:14px;}
+#maintenance{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;}
+.maintenance-card{width:100%;max-width:380px;background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:32px 24px;box-shadow:0 4px 24px rgba(232,105,138,.10);}
+.maintenance-icon{font-size:2.4rem;margin-bottom:12px;}
+.maintenance-title{font-size:1.35rem;font-weight:800;color:var(--r6);margin-bottom:9px;}
+.maintenance-copy{font-size:.86rem;line-height:1.6;color:var(--mt);}
 .spinner{width:36px;height:36px;border:3px solid var(--r2);border-top-color:var(--r4);border-radius:50%;animation:spin .8s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
 .loading-txt{font-size:.82rem;color:var(--mt);font-weight:600;}
@@ -63,6 +68,10 @@ body.keyboard-open{overscroll-behavior-y:contain;}
 .th-detail[hidden]{display:none;}
 .fg{margin-bottom:12px;}
 .fg label{display:block;font-size:.74rem;font-weight:700;color:var(--mt);margin-bottom:5px;}
+.frequency-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.frequency-option{min-width:0;padding:10px 5px;border:1.5px solid #DDD3F5;border-radius:10px;background:#F7F4FF;color:#7256A8;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s;}
+.frequency-option.selected{background:#7C3AED;border-color:#7C3AED;color:#fff;box-shadow:0 2px 7px rgba(124,58,237,.2);}
+.frequency-option:focus-visible{outline:2px solid #7C3AED;outline-offset:2px;}
 input,select{width:100%;padding:11px 13px;border:1.5px solid var(--bd);border-radius:10px;font-size:.95rem;font-family:inherit;color:var(--tx);background:var(--sf2);outline:none;transition:border-color .15s,background .15s;-webkit-appearance:none;appearance:none;}
 input:focus,select:focus{border-color:var(--r4);background:#fff;}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -272,6 +281,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
 <body>
 
 <div id="loading"><div class="spinner"></div><div class="loading-txt">Loading...</div></div>
+<div id="maintenance" hidden><div class="maintenance-card"><div class="maintenance-icon">&#128736;&#65039;</div><div class="maintenance-title">Sorry, maintenance break!</div><p class="maintenance-copy">We are making some updates behind the scenes. The website will be back shortly. Please try again later.</p></div></div>
 
 <div id="auth">
   <div class="auth-card">
@@ -570,7 +580,11 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   <div class="fg"><label>Name</label><input type="text" id="sr-nm" placeholder="e.g. Spotify"></div>
   <div class="fg"><label>Amount ($ per occurrence)</label><input type="number" id="sr-am" step="0.01" placeholder="0.00"></div>
   <div class="fg" id="sr-day-wrap"><label>Day of month</label><input type="number" id="sr-dy" min="1" max="31" placeholder="1"></div>
-  <div class="fg"><label>Repeat</label><select id="sr-frequency" onchange="toggleRecFrequency()"><option value="monthly" selected>Monthly</option><option value="weekly">Weekly</option><option value="custom">Custom</option></select></div>
+  <div class="fg"><label>Repeat</label><div class="frequency-options" role="group" aria-label="Repeat frequency">
+    <button type="button" class="frequency-option" data-frequency="weekly" aria-pressed="false" onclick="setRecFrequency('weekly')">Weekly</button>
+    <button type="button" class="frequency-option selected" data-frequency="monthly" aria-pressed="true" onclick="setRecFrequency('monthly')">Monthly</button>
+    <button type="button" class="frequency-option" data-frequency="custom" aria-pressed="false" onclick="setRecFrequency('custom')">Custom</button>
+  </div><select id="sr-frequency" aria-hidden="true" tabindex="-1" style="display:none"><option value="monthly" selected>Monthly</option><option value="weekly">Weekly</option><option value="custom">Custom</option></select></div>
   <div class="fg" id="sr-interval-wrap" hidden><label>Repeat every (days)</label><input type="number" id="sr-interval" min="1" max="3650" step="1" placeholder="e.g. 14"></div>
   <div class="brow"><button class="btn bs" onclick="cl('sh-rec')">Cancel</button><button class="btn bp" id="sr-save" onclick="saveRec()">Add</button></div>
 </div></div>
@@ -661,7 +675,7 @@ let _ribbonSparkleTimer=null;
 
 // ═══ BOOT ═══
 let _loadedUserId=null,_authLoadPromise=null,_authLoadUserId=null,_hasLoadedApp=false;
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('DOMContentLoaded',async()=>{
   initViewportHandling();
   if(SB_URL.includes('YOUR_')){
     document.getElementById('loading').innerHTML='<div style="text-align:center;padding:40px 24px;max-width:300px;"><div style="font-size:2rem;margin-bottom:12px;">&#9881;&#65039;</div><div style="font-weight:800;color:#C44E70;margin-bottom:10px;">Setup needed</div><div style="font-size:.82rem;color:#9B7080;line-height:1.6;">Replace <code style="background:#FFF0F5;padding:1px 5px;border-radius:4px;">YOUR_SUPABASE_URL</code> and <code style="background:#FFF0F5;padding:1px 5px;border-radius:4px;">YOUR_SUPABASE_ANON_KEY</code> in worktracker.html with your Supabase project credentials.</div></div>';
@@ -669,15 +683,43 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   if(!window.supabase?.createClient){showLoadError(new Error('Supabase client could not be loaded. Check your internet connection and reload.'));return;}
   sb=supabase.createClient(SB_URL,SB_KEY);
+  // Check the global maintenance switch before initializing authentication or loading app data.
+  const{data:adminSettings,error:adminSettingsError}=await sb.from('admin_settings').select('maintenance').eq('id',1).maybeSingle();
+  if(adminSettingsError||!adminSettings){
+    const el=document.getElementById('loading');
+    el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Website temporarily unavailable</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;">Could not check the maintenance settings. Please try again later.</div></div>';
+    return;
+  }
+  if(adminSettings.maintenance){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('maintenance').hidden=false;
+    return;
+  }
   // Keep auth callbacks synchronous; Supabase calls are made after the callback returns.
   sb.auth.onAuthStateChange((ev,session)=>{
     if(session?.user){const sessionUser=session.user;setTimeout(()=>handleAuthenticatedUser(sessionUser),0);}
     else{setTimeout(()=>handleSignedOut(),0);}
   });
+  // Re-check maintenance so already-open tabs are also taken offline.
+  setInterval(checkMaintenanceStatus,15000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){checkMaintenanceStatus();checkRecurringDateBoundary();}
+  });
   // If the page stays open across midnight, materialize newly due recurring expenses.
   setInterval(checkRecurringDateBoundary,60000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRecurringDateBoundary();});
 });
+
+async function checkMaintenanceStatus(){
+  if(!sb||document.getElementById('maintenance').hidden===false)return;
+  const{data,error}=await sb.from('admin_settings').select('maintenance').eq('id',1).maybeSingle();
+  if(!error&&data?.maintenance){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('auth').style.display='none';
+    document.getElementById('app').style.display='none';
+    document.getElementById('nav').classList.remove('show');
+    document.getElementById('maintenance').hidden=false;
+  }
+}
 
 // Mobile keyboard + visual viewport handling.
 let _naturalViewportHeight=Math.max(window.innerHeight,window.visualViewport?.height||0),_viewportRaf=0,_focusScrollTimer=0;
@@ -1620,21 +1662,18 @@ function renderPlan(){
   const wMap={};pShifts.forEach(s=>{const ws=getPayPeriodStart(s.date);(wMap[ws]=wMap[ws]||[]).push(s);});
   const pEarned=Object.values(wMap).reduce((sum,ws)=>sum+calcWk(ws).earned,0);
   const pExpTotal=pExps.reduce((s,e)=>s+e.amount,0),recTotal=pRecurring.reduce((s,r)=>s+r.amount,0),saveUpTotal=pContributions.reduce((sum,c)=>sum+c.amount,0),taxSet=(cfg.taxRate||0)>0;
-  const netAfter=pEarned-pExpTotal-recTotal;
-  const estTakeHome=Math.max(0,netOf(pEarned)-pExpTotal-recTotal);
-  const availableBeforeSavings=taxSet?estTakeHome:netAfter;
-  const leftAfterSavings=availableBeforeSavings-saveUpTotal;
+  const estTakeHome=netOf(pEarned);
+  const leftAfterSavings=estTakeHome-pExpTotal-recTotal-saveUpTotal;
   const catMap=Object.fromEntries(cats.map(c=>[c.id,c]));
   const expDetail=pExps.map(e=>{const c=catMap[e.catId]||{emoji:'📦',name:'Other'},dt=expenseDate(e);return'<div class="plan-line"><span class="plan-line-main">'+c.emoji+' '+e.name+'<span class="plan-line-sub">'+c.name+' · '+fmtD(dt)+'</span></span><span class="plan-line-amt">-'+fmtMoney(e.amount)+'</span></div>';}).join('');
   const recDetail=pRecurringGroups.map(r=>{const dateLabel=planPeriod==='year'?(r.count>1?fmtD(r.firstDate)+' – '+fmtD(r.lastDate):fmtD(r.date)):(fmtD(r.date)+(r.actual?'':' · Upcoming'));const countLabel=planPeriod==='year'&&r.count>1?' ('+r.count+' times)':'';return'<div class="plan-line"><span class="plan-line-main">'+r.name+countLabel+'<span class="plan-line-sub">Regular Expense · '+dateLabel+'</span></span><span class="plan-line-amt">-'+fmtMoney(planPeriod==='year'?r.total:r.amount)+'</span></div>';}).join('');
   const saveUpDetail=pContributions.map(c=>{const goal=gols.find(g=>g.id===c.goalId),goalLabel=goal?'For '+escapeHtml(goal.name):'No goal assigned';return'<div class="plan-line"><span class="plan-line-main"><strong>'+fmtD(c.date)+'</strong><span class="plan-line-sub">'+goalLabel+'</span></span><span style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span class="plan-line-amt" style="color:var(--gn);">-'+fmtMoney(c.amount)+'</span><button type="button" class="btn bs bsm saveup-edit" onclick="openEditSav(\''+c.id+'\')">Edit</button></span></div>';}).join('');
-  const hasGoals=gols.length>0||pContributions.length>0;
   oEl.innerHTML=(pShifts.length||pEarned>0?'<div class="mrow"><span class="mlbl">Earned</span><span class="mval" style="color:var(--gn);">+'+fmtMoney(pEarned)+'</span></div>':'')+
+    (taxSet?'<div class="mrow" style="border-top:1px solid var(--bd);margin-top:4px;padding-top:10px;"><span style="font-weight:700;font-size:.87rem;">Est. take-home</span><span style="font-weight:800;font-size:1.05rem;color:var(--gn);">'+fmtMoney(estTakeHome)+'</span></div>':'')+
     (pExpTotal>0?'<button type="button" class="mrow mrow-disclosure" aria-expanded="false" aria-controls="plan-exp-detail" onclick="togglePlanBreakdown(\'plan-exp-detail\',this)"><span class="mlbl">Expenses ('+pExps.length+')</span><span class="mval" style="color:var(--rd);">-'+fmtMoney(pExpTotal)+'</span><span class="gforecast-arrow">⌄</span></button><div class="plan-breakdown" id="plan-exp-detail" hidden>'+expDetail+'</div>':'')+
     (recTotal>0?'<button type="button" class="mrow mrow-disclosure" aria-expanded="false" aria-controls="plan-rec-detail" onclick="togglePlanBreakdown(\'plan-rec-detail\',this)"><span class="mlbl">Recurring ('+pRecurring.length+')</span><span class="mval" style="color:var(--rd);">-'+fmtMoney(recTotal)+'</span><span class="gforecast-arrow">⌄</span></button><div class="plan-breakdown" id="plan-rec-detail" hidden>'+recDetail+'</div>':'')+
-    ((pExpTotal>0||recTotal>0||pEarned>0)?'<div class="mrow" style="border-top:1px solid var(--bd);margin-top:4px;padding-top:10px;"><span style="font-weight:700;font-size:.87rem;">Net</span><span style="font-weight:800;font-size:1.05rem;color:'+(netAfter>=0?'var(--gn)':'var(--rd)')+';">'+fmtMoney(netAfter)+'</span></div>':'')+
-    (taxSet?'<div class="mrow"><span style="font-weight:700;font-size:.87rem;">Est. take-home</span><span style="font-weight:800;font-size:1.05rem;color:var(--gn);">'+fmtMoney(estTakeHome)+'</span></div>':'')+
-    (hasGoals?(pContributions.length?'<button type="button" class="mrow mrow-disclosure" aria-expanded="false" aria-controls="plan-saveup-detail" onclick="togglePlanBreakdown(\'plan-saveup-detail\',this)"><span class="mlbl">Save Up ('+pContributions.length+')</span><span class="mval" style="color:var(--gn);">-'+fmtMoney(saveUpTotal)+'</span><span class="gforecast-arrow">⌄</span></button><div class="plan-breakdown" id="plan-saveup-detail" hidden>'+saveUpDetail+'</div>':'')+'<div class="mrow"><span style="font-weight:800;font-size:.9rem;">Left</span><span style="font-weight:800;font-size:1.05rem;color:'+(leftAfterSavings>=0?'var(--gn)':'var(--rd)')+';">'+fmtMoney(leftAfterSavings)+'</span></div>':'');
+    (pContributions.length?'<button type="button" class="mrow mrow-disclosure" aria-expanded="false" aria-controls="plan-saveup-detail" onclick="togglePlanBreakdown(\'plan-saveup-detail\',this)"><span class="mlbl">Save Up ('+pContributions.length+')</span><span class="mval" style="color:var(--gn);">-'+fmtMoney(saveUpTotal)+'</span><span class="gforecast-arrow">⌄</span></button><div class="plan-breakdown" id="plan-saveup-detail" hidden>'+saveUpDetail+'</div>':'')+
+    '<div class="mrow" style="border-top:1px solid var(--bd);margin-top:4px;padding-top:10px;"><span style="font-weight:800;font-size:.9rem;">Left</span><span style="font-weight:800;font-size:1.05rem;color:'+(leftAfterSavings>=0?'var(--gn)':'var(--rd)')+';">'+fmtMoney(leftAfterSavings)+'</span></div>';
 }
 
 // ═══ PAYCHECK CHALLENGE ═══
@@ -1966,7 +2005,8 @@ async function savePay(){
 }
 async function delPay(id){try{await dbDel('payments_received',id);pays=pays.filter(p=>p.id!==id);renderMoney();}catch(e){toast('Error: '+e.message);}}
 
-function toggleRecFrequency(){const frequency=document.getElementById('sr-frequency').value;document.getElementById('sr-day-wrap').hidden=frequency!=='monthly';document.getElementById('sr-interval-wrap').hidden=frequency!=='custom';}
+function toggleRecFrequency(){const frequency=document.getElementById('sr-frequency').value;document.getElementById('sr-day-wrap').hidden=frequency!=='monthly';document.getElementById('sr-interval-wrap').hidden=frequency!=='custom';document.querySelectorAll('.frequency-option').forEach(button=>{const selected=button.dataset.frequency===frequency;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));});}
+function setRecFrequency(frequency){document.getElementById('sr-frequency').value=frequency;toggleRecFrequency();}
 function openRecSh(){['sr-nm','sr-am','sr-dy','sr-interval'].forEach(x=>document.getElementById(x).value='');document.getElementById('sr-frequency').value='monthly';toggleRecFrequency();setBusy('sr-save',false,'Add');op('sh-rec');}
 async function saveRec(){
   const nm=document.getElementById('sr-nm').value.trim(),am=parseFloat(document.getElementById('sr-am').value),frequency=document.getElementById('sr-frequency').value,dy=parseInt(document.getElementById('sr-dy').value)||1,intervalDays=parseInt(document.getElementById('sr-interval').value);
