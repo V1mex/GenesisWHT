@@ -30,6 +30,9 @@ body.keyboard-open{overscroll-behavior-y:contain;}
 .auth-err{background:var(--rdb);color:var(--rd);border-radius:10px;padding:10px 12px;font-size:.82rem;font-weight:600;margin-bottom:12px;display:none;}
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:600;flex-direction:column;gap:14px;}
 #maintenance{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;}
+#maintenance-warning{position:fixed;top:0;left:0;right:0;z-index:900;background:#FFF0C2;color:#76520B;border-bottom:1px solid #E8C96F;padding:calc(var(--st) + 9px) 42px 9px 14px;font-size:.74rem;line-height:1.45;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+#maintenance-warning button{position:absolute;right:10px;top:calc(var(--st) + 7px);width:28px;height:28px;border:0;border-radius:8px;background:rgba(118,82,11,.10);color:#76520B;font-size:1.1rem;cursor:pointer;}
+body.maintenance-warning #app{padding-top:calc(var(--st) + 58px);}
 .maintenance-card{width:100%;max-width:380px;background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:32px 24px;box-shadow:0 4px 24px rgba(232,105,138,.10);}
 .maintenance-icon{font-size:2.4rem;margin-bottom:12px;}
 .maintenance-title{font-size:1.35rem;font-weight:800;color:var(--r6);margin-bottom:9px;}
@@ -282,6 +285,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
 
 <div id="loading"><div class="spinner"></div><div class="loading-txt">Loading...</div></div>
 <div id="maintenance" hidden><div class="maintenance-card"><div class="maintenance-icon">&#128736;&#65039;</div><div class="maintenance-title">Sorry, maintenance break!</div><p class="maintenance-copy">We are making some updates behind the scenes. The website will be back shortly. Please try again later.</p></div></div>
+<div id="maintenance-warning" hidden role="status">⚠️ Maintenance in progress. Preview access is enabled, but data may be changed, lost, or saved incorrectly while updates are underway. Avoid entering important information.<button type="button" aria-label="Dismiss maintenance warning" onclick="dismissMaintenanceWarning()">×</button></div>
 
 <div id="auth">
   <div class="auth-card">
@@ -683,22 +687,26 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
   if(!window.supabase?.createClient){showLoadError(new Error('Supabase client could not be loaded. Check your internet connection and reload.'));return;}
   sb=supabase.createClient(SB_URL,SB_KEY);
-  // Check the global maintenance switch before initializing authentication or loading app data.
-  const{data:adminSettings,error:adminSettingsError}=await sb.from('admin_settings').select('maintenance').eq('id',1).maybeSingle();
-  if(adminSettingsError||!adminSettings){
-    const el=document.getElementById('loading');
-    el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Website temporarily unavailable</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;">Could not check the maintenance settings. Please try again later.</div></div>';
-    return;
-  }
-  if(adminSettings.maintenance){
-    document.getElementById('loading').style.display='none';
-    document.getElementById('maintenance').hidden=false;
-    return;
-  }
+  // Check maintenance before auth callbacks can load application data.
+  const {data:sessionResult,error:sessionError}=await sb.auth.getSession();
+  if(sessionError){showMaintenanceCheckError();return;}
+  const initialUserId=sessionResult?.session?.user?.id||null;
+  const maintenanceResult=await readMaintenanceSettings();
+  if(!maintenanceResult.ok){showMaintenanceCheckError();return;}
+  const access=applyMaintenanceAccess(maintenanceResult.settings,initialUserId);
+  if(!access.allowed)return;
+
   // Keep auth callbacks synchronous; Supabase calls are made after the callback returns.
   sb.auth.onAuthStateChange((ev,session)=>{
-    if(session?.user){const sessionUser=session.user;setTimeout(()=>handleAuthenticatedUser(sessionUser),0);}
-    else{setTimeout(()=>handleSignedOut(),0);}
+    const sessionUser=session?.user||null;
+    setTimeout(async()=>{
+      const currentSettings=await readMaintenanceSettings();
+      if(!currentSettings.ok){showMaintenanceCheckError();return;}
+      const gate=applyMaintenanceAccess(currentSettings.settings,sessionUser?.id||null);
+      if(!gate.allowed)return;
+      if(sessionUser)handleAuthenticatedUser(sessionUser);
+      else handleSignedOut();
+    },0);
   });
   // Re-check maintenance so already-open tabs are also taken offline.
   setInterval(checkMaintenanceStatus,15000);
@@ -709,15 +717,67 @@ document.addEventListener('DOMContentLoaded',async()=>{
   setInterval(checkRecurringDateBoundary,60000);
 });
 
-async function checkMaintenanceStatus(){
-  if(!sb||document.getElementById('maintenance').hidden===false)return;
-  const{data,error}=await sb.from('admin_settings').select('maintenance').eq('id',1).maybeSingle();
-  if(!error&&data?.maintenance){
+let _maintenanceWarningDismissed=false;
+async function readMaintenanceSettings(){
+  const {data,error}=await sb.from('admin_settings')
+    .select('maintenance,maintenance_user_ids').eq('id',1).maybeSingle();
+  if(error||!data)return {ok:false};
+  return {ok:true,settings:data};
+}
+function showMaintenanceCheckError(){
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='none';
+  const nav=document.getElementById('nav');
+  if(nav)nav.classList.remove('show');
+  document.getElementById('maintenance-warning').hidden=true;
+  document.body.classList.remove('maintenance-warning');
+  const loading=document.getElementById('loading');
+  loading.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Website temporarily unavailable</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;">Could not check the maintenance settings. Please try again later.</div></div>';
+  loading.style.display='flex';
+}
+function applyMaintenanceAccess(settings,userId){
+  const active=!!settings?.maintenance;
+  const allowed=!!userId&&Array.isArray(settings?.maintenance_user_ids)&&settings.maintenance_user_ids.some(id=>String(id).toLowerCase()===String(userId).toLowerCase());
+  const warning=document.getElementById('maintenance-warning');
+  if(!active){
+    warning.hidden=true;
+    document.body.classList.remove('maintenance-warning');
+    _maintenanceWarningDismissed=false;
+    return {allowed:true};
+  }
+  if(!allowed){
+    warning.hidden=true;
+    document.body.classList.remove('maintenance-warning');
     document.getElementById('loading').style.display='none';
     document.getElementById('auth').style.display='none';
     document.getElementById('app').style.display='none';
-    document.getElementById('nav').classList.remove('show');
+    const nav=document.getElementById('nav');
+    if(nav)nav.classList.remove('show');
     document.getElementById('maintenance').hidden=false;
+    return {allowed:false};
+  }
+  document.getElementById('maintenance').hidden=true;
+  if(!_maintenanceWarningDismissed){
+    warning.hidden=false;
+    document.body.classList.add('maintenance-warning');
+  }
+  return {allowed:true};
+}
+function dismissMaintenanceWarning(){
+  _maintenanceWarningDismissed=true;
+  document.getElementById('maintenance-warning').hidden=true;
+  document.body.classList.remove('maintenance-warning');
+}
+async function checkMaintenanceStatus(){
+  if(!sb||document.getElementById('maintenance').hidden===false)return;
+  const [{data:sessionResult,error:sessionError},settingsResult]=await Promise.all([
+    sb.auth.getSession(),readMaintenanceSettings()
+  ]);
+  if(sessionError||!settingsResult.ok){showMaintenanceCheckError();return;}
+  const sessionUser=sessionResult?.session?.user||null;
+  const gate=applyMaintenanceAccess(settingsResult.settings,sessionUser?.id||null);
+  if(gate.allowed&&sessionUser&&user?.id!==sessionUser.id){
+    // Auth state callback will load the user; do not duplicate that work here.
   }
 }
 
