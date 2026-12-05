@@ -470,6 +470,14 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
       <div class="fg"><label>Amount owed before tracking started ($)</label><input type="number" id="s-ow" step="0.01" placeholder="0.00"></div>
     </div>
     <div class="card">
+      <div class="ctitle">Time format</div>
+      <div class="trow">
+        <label for="s-24-hour">24-hour time</label>
+        <input type="checkbox" class="tcb" id="s-24-hour">
+      </div>
+      <p class="snote">Off = 12-hour time with AM/PM. On = 24-hour time.</p>
+    </div>
+    <div class="card">
       <div class="ctitle">Shift logging</div>
       <div class="trow" style="padding-bottom:8px;">
         <label for="s-auto-logging">Automatic shift logging</label>
@@ -676,7 +684,7 @@ const SB_KEY = 'sb_publishable_AuPjl9CFxQSxdTqtWW71_g_jY__JCSi';
 // ═══════════════════════════════════════
 
 let sb, user, isSignup=false;
-let cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,activeShiftStartedAt:null};
+let cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,use24HourTime:false,activeShiftStartedAt:null};
 const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name:'Spending money',emoji:'\uD83D\uDCB3'},{id:'other',name:'Other',emoji:'\uD83D\uDCE6'}];
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
 let challengeSchemaReady=false,savingsChallenge=null,challengePaychecks=[],_challengeDraftAmounts=[];
@@ -936,7 +944,7 @@ async function loadAll(){
     weekOverrides=(g.data||[]).map(r=>({id:r.id,weekStart:r.week_start,daysCut:r.days_cut}));
     if(f.data){
       const s=f.data;
-      cfg={baseRate:+s.base_rate,otRate:+s.ot_rate,otThreshold:+s.ot_threshold,weekStartDay:s.week_start_day,startingOwed:+s.starting_owed||0,taxRate:+s.tax_rate||0,breakMinutes:+(s.break_minutes||30),weeklySavingsTarget:+s.weekly_savings_target||0,automaticShiftLogging:!!s.automatic_shift_logging,automaticBreakLogging:s.automatic_break_logging!==false,breakAutoThresholdHours:+s.break_auto_threshold_hours||6,activeShiftStartedAt:i.data?.started_at||null};
+      cfg={baseRate:+s.base_rate,otRate:+s.ot_rate,otThreshold:+s.ot_threshold,weekStartDay:s.week_start_day,startingOwed:+s.starting_owed||0,taxRate:+s.tax_rate||0,breakMinutes:+(s.break_minutes||30),weeklySavingsTarget:+s.weekly_savings_target||0,automaticShiftLogging:!!s.automatic_shift_logging,automaticBreakLogging:s.automatic_break_logging!==false,breakAutoThresholdHours:+s.break_auto_threshold_hours||6,use24HourTime:s.use_24_hour_time===true,activeShiftStartedAt:i.data?.started_at||null};
       cats=s.categories||DEF_CATS;
       // If a shift row was saved but clearing the active marker failed, repair it by matching date + start time.
       if(cfg.activeShiftStartedAt){
@@ -947,7 +955,7 @@ async function loadAll(){
         }
       }
     }else{
-      await sb.from('user_settings').insert({user_id:uid,base_rate:18,ot_rate:27,ot_threshold:40,week_start_day:4,starting_owed:0,tax_rate:0,break_minutes:30,weekly_savings_target:0,automatic_shift_logging:false,automatic_break_logging:true,break_auto_threshold_hours:6,categories:DEF_CATS});
+      await sb.from('user_settings').insert({user_id:uid,base_rate:18,ot_rate:27,ot_threshold:40,week_start_day:4,starting_owed:0,tax_rate:0,break_minutes:30,weekly_savings_target:0,automatic_shift_logging:false,automatic_break_logging:true,break_auto_threshold_hours:6,use_24_hour_time:false,categories:DEF_CATS});
       cfg.activeShiftStartedAt=i.data?.started_at||null;
     }
     const unresolvedToday=shts.find(x=>x.date===todayStr()&&x.breakTaken===null);
@@ -1027,6 +1035,7 @@ function pad(n){return String(n).padStart(2,'0');}
 function todayStr(){return localDateStr(new Date());}
 function localDateStr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function localTimeStr(d){return pad(d.getHours())+':'+pad(d.getMinutes());}
+function formatTime(value){const match=String(value||'').match(/^(\d{1,2}):(\d{2})/);if(!match)return String(value||'');const hours=Number(match[1]),minutes=Number(match[2]);if(cfg.use24HourTime===true)return pad(hours)+':'+pad(minutes);const suffix=hours>=12?'PM':'AM',hour=hours%12||12;return hour+':'+pad(minutes)+' '+suffix;}
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function dateFromStr(ds){const[y,m,d]=String(ds).split('-').map(Number);return new Date(Date.UTC(y,m-1,d));}
 function dateToStr(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
@@ -1193,7 +1202,7 @@ function renderToday(){
   }
   if(shownShift){
     const ex=shownShift,ph=paidHrs(shownShift),brkMins=shownShift.breakTaken?Math.round((shownShift.hours-ph)*60):0;
-    document.getElementById('td-info').innerHTML='<div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;"><span style="font-size:1.2rem;font-weight:800;color:var(--r4);">'+ex.start+' \u2013 '+ex.end+'</span><span style="color:var(--mt);font-size:.82rem;font-weight:600;">'+ph.toFixed(2)+'h paid</span>'+(ex.breakTaken?'<span style="color:var(--am);font-size:.75rem;font-weight:600;">\u2212'+brkMins+'m break</span>':'')+'</div>'+(ex.note?'<div style="margin-top:4px;font-size:.77rem;color:var(--mt);">'+ex.note+'</div>':'');
+    document.getElementById('td-info').innerHTML='<div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;"><span style="font-size:1.2rem;font-weight:800;color:var(--r4);">'+formatTime(ex.start)+' \u2013 '+formatTime(ex.end)+'</span><span style="color:var(--mt);font-size:.82rem;font-weight:600;">'+ph.toFixed(2)+'h paid</span>'+(ex.breakTaken?'<span style="color:var(--am);font-size:.75rem;font-weight:600;">\u2212'+brkMins+'m break</span>':'')+'</div>'+(ex.note?'<div style="margin-top:4px;font-size:.77rem;color:var(--mt);">'+ex.note+'</div>':'');
   }
 }
 
@@ -1396,7 +1405,7 @@ function openHrsDetail(){
   wss.forEach(s=>{
     const ph=paidHrs(s),brkMins=s.breakTaken?Math.round((s.hours-ph)*60):0;
     const gross=fmtHrsFull(s.hours),paid=fmtHrsFull(ph);
-    html+='<div class="drow"><div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:.85rem;font-weight:700;">'+fmtD(s.date)+'</span><span style="font-size:.78rem;color:var(--mt);">'+s.start+' \u2013 '+s.end+'</span></div><div style="font-size:.8rem;line-height:1.75;color:var(--mt);">';
+    html+='<div class="drow"><div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:.85rem;font-weight:700;">'+fmtD(s.date)+'</span><span style="font-size:.78rem;color:var(--mt);">'+formatTime(s.start)+' \u2013 '+formatTime(s.end)+'</span></div><div style="font-size:.8rem;line-height:1.75;color:var(--mt);">';
     if(s.breakTaken){
       html+='Gross: <strong style="color:var(--tx);">'+gross.dec+' = '+gross.hm+'</strong>';
       if(gross.formula.indexOf('exactly')<0)html+=' <em style="font-size:.74rem;">('+gross.formula+')</em>';
@@ -1459,7 +1468,7 @@ function renderHistory(){
       const ph=paidHrs(s),pay=payMap.get(s.id)||0,brkMins=s.breakTaken?Math.round((s.hours-ph)*60):0;
       const brkTag=s.breakTaken?'<span style="font-size:.67rem;color:var(--am);">−'+brkMins+'m</span>':'';
       const overTag=wkStart(s.date)!==ps?'<span style="font-size:.64rem;color:var(--r4);font-weight:700;" title="Carried over from previous pay period">↑prev</span>':'';
-      html+='<div class="srow" onclick="openEdit(\''+s.id+'\')"><div class="sdot"></div><div class="sinf"><div class="sdate">'+fmtD(s.date)+' '+overTag+'</div><div class="stime">'+s.start+' – '+s.end+(s.note?' · '+s.note:'')+' '+brkTag+'</div></div><div class="sright"><div class="shrs">'+ph.toFixed(1)+'h</div><div class="spay">~'+fmtMoney(pay)+'</div></div></div>';
+      html+='<div class="srow" onclick="openEdit(\''+s.id+'\')"><div class="sdot"></div><div class="sinf"><div class="sdate">'+fmtD(s.date)+' '+overTag+'</div><div class="stime">'+formatTime(s.start)+' – '+formatTime(s.end)+(s.note?' · '+s.note:'')+' '+brkTag+'</div></div><div class="sright"><div class="shrs">'+ph.toFixed(1)+'h</div><div class="spay">~'+fmtMoney(pay)+'</div></div></div>';
     });
   });
   el.innerHTML=html||'<div class="empty"><p>No shifts yet — log your first one on Today</p></div>';
@@ -1991,12 +2000,12 @@ function updateShiftModeControls(){
 }
 function renderSettings(){
   document.getElementById('s-base').value=cfg.baseRate;document.getElementById('s-thr').value=cfg.otThreshold;document.getElementById('s-ot').value=cfg.otRate;document.getElementById('s-tax').value=cfg.taxRate||0;document.getElementById('s-wk').value=cfg.weekStartDay;document.getElementById('s-ow').value=cfg.startingOwed||0;document.getElementById('s-brk').value=cfg.breakMinutes||30;document.getElementById('s-weekly-savings').value=cfg.weeklySavingsTarget||0;
-  document.getElementById('s-auto-logging').checked=cfg.automaticShiftLogging;document.getElementById('s-auto-break-logging').checked=cfg.automaticBreakLogging;document.getElementById('s-break-threshold').value=cfg.breakAutoThresholdHours||6;
+  document.getElementById('s-auto-logging').checked=cfg.automaticShiftLogging;document.getElementById('s-auto-break-logging').checked=cfg.automaticBreakLogging;document.getElementById('s-break-threshold').value=cfg.breakAutoThresholdHours||6;document.getElementById('s-24-hour').checked=cfg.use24HourTime===true;
   updateShiftModeControls();renderCats();updateBreakLabels();
 }
 async function saveCfg(){
   const br=parseFloat(document.getElementById('s-base').value),thr=parseFloat(document.getElementById('s-thr').value),ot=parseFloat(document.getElementById('s-ot').value),tax=parseFloat(document.getElementById('s-tax').value)||0,ws=parseInt(document.getElementById('s-wk').value),so=parseFloat(document.getElementById('s-ow').value)||0,brk=parseInt(document.getElementById('s-brk').value)||30,weeklySavingsTarget=parseFloat(document.getElementById('s-weekly-savings').value)||0;
-  const automaticShiftLogging=document.getElementById('s-auto-logging').checked,automaticBreakLogging=document.getElementById('s-auto-break-logging').checked,breakAutoThresholdHours=parseFloat(document.getElementById('s-break-threshold').value);
+  const automaticShiftLogging=document.getElementById('s-auto-logging').checked,automaticBreakLogging=document.getElementById('s-auto-break-logging').checked,breakAutoThresholdHours=parseFloat(document.getElementById('s-break-threshold').value),use24HourTime=document.getElementById('s-24-hour').checked;
   if(isNaN(br)||isNaN(thr)||isNaN(ot)){toast('Fill in all rate fields');return;}
   if(weeklySavingsTarget<0){toast('Custom weekly savings target cannot be negative');return;}
   if(automaticShiftLogging&&automaticBreakLogging&&(!Number.isFinite(breakAutoThresholdHours)||breakAutoThresholdHours<0.25||breakAutoThresholdHours>24)){toast('Break threshold must be between 0.25 and 24 hours');return;}
@@ -2007,9 +2016,9 @@ async function saveCfg(){
     document.getElementById('s-auto-break-logging').checked=cfg.automaticBreakLogging;
     updateShiftModeControls();return;
   }
-  const nextCfg={...cfg,baseRate:br,otThreshold:thr,otRate:ot,taxRate:tax,weekStartDay:ws,startingOwed:so,breakMinutes:brk,weeklySavingsTarget,automaticShiftLogging,automaticBreakLogging,breakAutoThresholdHours:breakAutoThresholdHours||6};
+  const nextCfg={...cfg,baseRate:br,otThreshold:thr,otRate:ot,taxRate:tax,weekStartDay:ws,startingOwed:so,breakMinutes:brk,weeklySavingsTarget,automaticShiftLogging,automaticBreakLogging,breakAutoThresholdHours:breakAutoThresholdHours||6,use24HourTime};
   try{
-    const{error}=await sb.from('user_settings').upsert({user_id:user.id,base_rate:br,ot_rate:ot,ot_threshold:thr,week_start_day:ws,starting_owed:so,tax_rate:tax,break_minutes:brk,weekly_savings_target:weeklySavingsTarget,automatic_shift_logging:automaticShiftLogging,automatic_break_logging:automaticBreakLogging,break_auto_threshold_hours:nextCfg.breakAutoThresholdHours,categories:cats},{onConflict:'user_id'});
+    const{error}=await sb.from('user_settings').upsert({user_id:user.id,base_rate:br,ot_rate:ot,ot_threshold:thr,week_start_day:ws,starting_owed:so,tax_rate:tax,break_minutes:brk,weekly_savings_target:weeklySavingsTarget,automatic_shift_logging:automaticShiftLogging,automatic_break_logging:automaticBreakLogging,break_auto_threshold_hours:nextCfg.breakAutoThresholdHours,use_24_hour_time:use24HourTime,categories:cats},{onConflict:'user_id'});
     if(error)throw error;
     cfg=nextCfg;updateBreakLabels();toast('Settings saved \u2713');renderPlan();renderToday();
   }catch(e){toast('Error: '+e.message);}
