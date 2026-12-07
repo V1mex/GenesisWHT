@@ -543,7 +543,8 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   <div class="fg"><label>Date</label><input type="date" id="ss-d"></div>
   <div class="r2"><div class="fg"><label>Start</label><input type="time" id="ss-s" onchange="checkBreakSuggestEdit()"></div><div class="fg"><label>End</label><input type="time" id="ss-e" onchange="checkBreakSuggestEdit()"></div></div>
   <div class="fg"><label>Note (optional)</label><input type="text" id="ss-n"></div>
-  <div class="trow"><label for="ss-break" id="ss-break-lbl">30-min break deducted?</label><input type="checkbox" class="tcb" id="ss-break"></div>
+  <div class="trow"><label for="ss-break" id="ss-break-lbl">Break deducted?</label><input type="checkbox" class="tcb" id="ss-break" onchange="toggleShiftBreakDuration()"></div>
+  <div class="fg" id="ss-break-duration-row" hidden><label for="ss-break-duration">Break duration (minutes)</label><input type="number" id="ss-break-duration" min="0" step="1" inputmode="numeric"></div>
   <div class="brow"><button class="btn bs" onclick="cl('sh-shift')">Cancel</button><button class="btn bp" id="ss-save" onclick="saveShift()">Save</button></div>
   <button class="btn bs" id="ss-del" style="margin-top:8px;color:var(--rd);background:var(--rdb);display:none;" onclick="delEditShift()">Delete shift</button>
 </div></div>
@@ -1118,8 +1119,15 @@ function getPeriodRange(type,off){
 function updateBreakLabels(){
   const lbl=(cfg.breakMinutes||30)+'-min break deducted?';
   const a=document.getElementById('t-break-lbl'),b=document.getElementById('ss-break-lbl'),row=document.getElementById('t-break-row');
-  if(a)a.textContent=lbl;if(b)b.textContent=lbl;
+  if(a)a.textContent=lbl;if(b)b.textContent='Break deducted?';
   if(row)row.style.display=cfg.automaticBreakLogging?'flex':'none';
+}
+function toggleShiftBreakDuration(){
+  const checked=document.getElementById('ss-break').checked;
+  const row=document.getElementById('ss-break-duration-row');
+  const input=document.getElementById('ss-break-duration');
+  row.hidden=!checked;
+  if(checked&&input.value==='')input.value=cfg.breakMinutes||30;
 }
 
 function checkBreakSuggest(){const s=document.getElementById('ts').value,e=document.getElementById('te').value;if(s&&e&&shHrs(s,e)>=6)document.getElementById('t-break').checked=true;}
@@ -2034,26 +2042,27 @@ function oc(el){if(window.event?.target===el)cl(el.id);}
 function openPast(){
   _eid=null;document.getElementById('ss-ttl').textContent='Add past shift';document.getElementById('ss-d').value=todayStr();
   ['ss-s','ss-e','ss-n'].forEach(x=>document.getElementById(x).value='');
-  document.getElementById('ss-break').checked=false;document.getElementById('ss-del').style.display='none';
+  document.getElementById('ss-break').checked=false;document.getElementById('ss-break-duration').value=cfg.breakMinutes||30;toggleShiftBreakDuration();document.getElementById('ss-del').style.display='none';
   updateBreakLabels();setBusy('ss-save',false,'Save');op('sh-shift');
 }
 function openEdit(id){
   const s=shts.find(x=>x.id===id);if(!s)return;
   _eid=id;document.getElementById('ss-ttl').textContent='Edit shift';document.getElementById('ss-d').value=s.date;document.getElementById('ss-s').value=s.start;document.getElementById('ss-e').value=s.end;document.getElementById('ss-n').value=s.note||'';
   document.getElementById('ss-break').checked=s.breakTaken||false;
+  const actualBreakMinutes=s.breakTaken?Math.max(0,Math.round((s.hours-s.paidHours)*60)):(cfg.breakMinutes||30);
+  document.getElementById('ss-break-duration').value=actualBreakMinutes;
+  toggleShiftBreakDuration();
   document.getElementById('ss-del').style.display='block';
   updateBreakLabels();
-  if(s.breakTaken){const actualBreakMinutes=Math.max(0,Math.round((s.hours-s.paidHours)*60));document.getElementById('ss-break-lbl').textContent=actualBreakMinutes+'-min break deducted?';}
   setBusy('ss-save',false,'Save');op('sh-shift');
 }
 async function saveShift(){
   const d=document.getElementById('ss-d').value,s=document.getElementById('ss-s').value,e=document.getElementById('ss-e').value,n=document.getElementById('ss-n').value.trim(),bt=document.getElementById('ss-break').checked;
   if(!d||!s||!e){toast('Fill in all fields');return;}
   const h=shHrs(s,e);if(h<=0){toast('End time must be after start');return;}
-  // Always compute paid_hours fresh for the break state at time of this save
-  const oldShift=_eid?shts.find(x=>x.id===_eid):null;
-  const previousBreakMinutes=oldShift?.breakTaken?Math.max(0,Math.round((oldShift.hours-oldShift.paidHours)*60)):cfg.breakMinutes;
-  const deductionMinutes=bt?(oldShift?.breakTaken?previousBreakMinutes:cfg.breakMinutes):0;
+  const deductionMinutes=bt?Number(document.getElementById('ss-break-duration').value):0;
+  if(bt&&(!Number.isInteger(deductionMinutes)||deductionMinutes<0)){toast('Enter a valid break duration in minutes');return;}
+  if(bt&&deductionMinutes>h*60){toast('Break duration cannot exceed the shift duration');return;}
   const ph=bt?Math.max(0,h-deductionMinutes/60):h;
   setBusy('ss-save',true,'Save');
   try{
