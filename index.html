@@ -756,7 +756,7 @@ function showMaintenanceCheckError(){
 function applyMaintenanceAccess(settings,userId){
   challengeSettingsHidden=!!userId&&Array.isArray(settings?.challenge_hidden_user_ids)&&settings.challenge_hidden_user_ids.some(id=>String(id).toLowerCase()===String(userId).toLowerCase());
   const challengeEditButton=document.getElementById('challenge-edit-button');
-  if(challengeEditButton){challengeEditButton.hidden=challengeSettingsHidden;challengeEditButton.style.display=challengeSettingsHidden?'none':'';}
+  if(challengeEditButton){challengeEditButton.hidden=false;challengeEditButton.style.display='grid';challengeEditButton.style.visibility=challengeSettingsHidden?'hidden':'visible';challengeEditButton.style.pointerEvents=challengeSettingsHidden?'none':'';}
   if(cur==='challenge'&&document.getElementById('challenge-content'))renderChallenge();
   const active=!!settings?.maintenance;
   const allowed=!!userId&&Array.isArray(settings?.maintenance_user_ids)&&settings.maintenance_user_ids.some(id=>String(id).toLowerCase()===String(userId).toLowerCase());
