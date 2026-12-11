@@ -686,6 +686,7 @@ const SB_KEY = 'sb_publishable_AuPjl9CFxQSxdTqtWW71_g_jY__JCSi';
 
 let sb, user, isSignup=false;
 let cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,use24HourTime:false,activeShiftStartedAt:null};
+let weekStartRules=[];
 const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name:'Spending money',emoji:'\uD83D\uDCB3'},{id:'other',name:'Other',emoji:'\uD83D\uDCE6'}];
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
 let challengeSchemaReady=false,savingsChallenge=null,challengePaychecks=[],_challengeDraftAmounts=[];
@@ -863,7 +864,7 @@ async function handleAuthenticatedUser(nextUser){
   }finally{if(_authLoadPromise===task){_authLoadPromise=null;_authLoadUserId=null;}}
 }
 function handleSignedOut(){hidePersonalRibbon();user=null;_loadedUserId=null;_hasLoadedApp=false;pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;resetUserData();showAuth();}
-function resetUserData(){pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];goalHistoryReady=false;challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];_challengeDraftAmounts=[];cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
+function resetUserData(){pendingAutoBreakShiftId=null;pendingManualBreakShiftId=null;shts=[];exps=[];recs=[];pays=[];gols=[];goalContributions=[];weekOverrides=[];weekStartRules=[];goalHistoryReady=false;challengeSchemaReady=false;savingsChallenge=null;challengePaychecks=[];_challengeDraftAmounts=[];cats=[...DEF_CATS];cfg={baseRate:18,otRate:27,otThreshold:40,weekStartDay:4,startingOwed:0,taxRate:0,breakMinutes:30,weeklySavingsTarget:0,automaticShiftLogging:false,automaticBreakLogging:true,breakAutoThresholdHours:6,activeShiftStartedAt:null};}
 function showLoading(message='Loading your data…'){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div class="spinner"></div><div class="loading-txt">'+escapeHtml(message)+'</div>';document.getElementById('auth').style.display='none';}
 function showLoadError(err){const el=document.getElementById('loading');el.style.display='flex';el.innerHTML='<div style="text-align:center;padding:28px 24px;max-width:340px;"><div style="font-size:1.8rem;margin-bottom:10px;">&#9888;</div><div style="font-weight:800;color:#C44E70;margin-bottom:8px;">Could not load your data</div><div style="font-size:.78rem;color:#9B7080;line-height:1.5;margin-bottom:16px;">'+escapeHtml(err?.message||'Check your connection and try again.')+'</div><button class="btn bp" onclick="retryDataLoad()">Try again</button></div>';}
 function retryDataLoad(){if(user)handleAuthenticatedUser(user);}
@@ -898,7 +899,7 @@ async function loadAll(){
   pendingAutoBreakShiftId=null;
   pendingManualBreakShiftId=null;
   try{
-    const[a,b,c,d,e,f,g,h,i,j,k,l]=await Promise.all([
+    const[a,b,c,d,e,f,g,h,i,j,k,l,m]=await Promise.all([
       sb.from('shifts').select('*').eq('user_id',uid),
       sb.from('expenses').select('*').eq('user_id',uid),
       sb.from('recurring').select('*').eq('user_id',uid),
@@ -910,10 +911,11 @@ async function loadAll(){
       sb.from('active_shifts').select('started_at').eq('user_id',uid).maybeSingle(),
       sb.from('user_messages').select('messages').eq('user_id',uid).maybeSingle(),
       sb.from('savings_challenges').select('*').eq('user_id',uid).maybeSingle(),
-      sb.from('challenge_paychecks').select('*').eq('user_id',uid).order('paycheck_number')
+      sb.from('challenge_paychecks').select('*').eq('user_id',uid).order('paycheck_number'),
+      sb.from('week_start_history').select('*').eq('user_id',uid).order('effective_from')
     ]);
     // Do not replace valid in-memory data with empty arrays after a transient query failure.
-    const coreResults=[a,b,c,d,e,f,g,i];
+    const coreResults=[a,b,c,d,e,f,g,i,m];
     const failedCore=coreResults.find(result=>result.error);
     if(failedCore)throw failedCore.error;
     if(j.error){console.warn('Personal message ribbon unavailable:',j.error.message);hidePersonalRibbon();}
@@ -926,13 +928,13 @@ async function loadAll(){
       }else throw challengeErr;
     }else{
       challengeSchemaReady=true;
-      savingsChallenge=k.data?{id:k.data.id,name:k.data.name,goalId:k.data.goal_id||null,groupsPerRow:Number(k.data.groups_per_row)||2,groupColumns:Number(k.data.group_columns)||2,groupRows:Number(k.data.group_rows)||2,paychecksPerGroup:Number(k.data.paychecks_per_group)||4,groupNames:Array.isArray(k.data.group_names)?k.data.group_names:[]}:null;
+      savingsChallenge=k.data?{id:k.data.id,name:k.data.name,goalId:k.data.goal_id||null,groupsPerRow:Number(k.data.groups_per_row)||2,groupColumns:Number(k.data.group_columns)||2,groupRows:Number(k.data.group_rows)||2,paychecksPerGroup:Number(k.data.paychecks_per_group)||4,groupNames:Array.isArray(k.data.group_names)?k.data.group_names:(typeof k.data.group_names==='string'?(()=>{try{const parsed=JSON.parse(k.data.group_names);return Array.isArray(parsed)?parsed:[];}catch{return[];}})():[])}:null;
       challengePaychecks=(l.data||[]).map(r=>({id:r.id,challengeId:r.challenge_id,number:+r.paycheck_number,plannedAmount:+r.planned_amount,contributionId:r.contribution_id||null}));
     }
     // paid_hours stored on shift; fallback for legacy data: break_taken assumes 30min
     shts=(a.data||[]).map(r=>({
       id:r.id,date:r.date,start:r.start_time,end:r.end_time,hours:+r.hours,note:r.note||'',
-      baseRate:+r.base_rate,otRate:+r.ot_rate,otThreshold:+r.ot_threshold,
+      baseRate:+r.base_rate,otRate:+r.ot_rate,otThreshold:+r.ot_threshold,taxRate:r.tax_rate==null?(Number(f.data?.tax_rate)||0):+r.tax_rate,
       breakTaken:r.break_taken==null?null:!!r.break_taken,
       paidHours:r.paid_hours!=null?+r.paid_hours:(r.break_taken?Math.max(0,+r.hours-0.5):+r.hours)
     }));
@@ -943,6 +945,7 @@ async function loadAll(){
     goalHistoryReady=!h.error;
     goalContributions=(h.data||[]).map(r=>({id:r.id,goalId:r.goal_id,amount:+r.amount,date:r.contribution_date,createdAt:r.created_at}));
     weekOverrides=(g.data||[]).map(r=>({id:r.id,weekStart:r.week_start,daysCut:r.days_cut}));
+    weekStartRules=(m.data||[]).map(r=>({id:r.id,effectiveFrom:r.effective_from,startDay:Number(r.week_start_day)}));
     if(f.data){
       const s=f.data;
       cfg={baseRate:+s.base_rate,otRate:+s.ot_rate,otThreshold:+s.ot_threshold,weekStartDay:s.week_start_day,startingOwed:+s.starting_owed||0,taxRate:+s.tax_rate||0,breakMinutes:+(s.break_minutes||30),weeklySavingsTarget:+s.weekly_savings_target||0,automaticShiftLogging:!!s.automatic_shift_logging,automaticBreakLogging:s.automatic_break_logging!==false,breakAutoThresholdHours:+s.break_auto_threshold_hours||6,use24HourTime:s.use_24_hour_time===true,activeShiftStartedAt:i.data?.started_at||null};
@@ -1046,19 +1049,25 @@ function fmtRng(a,b){return dateFromStr(a).toLocaleDateString('en-US',{timeZone:
 function t2m(t){const[h,m]=t.split(':').map(Number);return h*60+m;}
 function shHrs(s,e){let d=t2m(e)-t2m(s);if(d<0)d+=1440;return d/60;}
 function getWeekStartDay(){const n=Number(cfg.weekStartDay);return Number.isInteger(n)&&n>=0&&n<=6?n:0;}
-function wkStart(ds){const d=dateFromStr(ds),diff=(d.getUTCDay()-getWeekStartDay()+7)%7;d.setUTCDate(d.getUTCDate()-diff);return dateToStr(d);}
-function wkEnd(ws){return addDays(ws,6);}
+function getWeekRule(ds){
+  const applicable=weekStartRules.filter(rule=>rule.effectiveFrom<=ds).sort((a,b)=>b.effectiveFrom.localeCompare(a.effectiveFrom))[0];
+  return applicable||{effectiveFrom:'0001-01-01',startDay:getWeekStartDay()};
+}
+function getRuleFirstRegularStart(rule){const anchor=dateFromStr(rule.effectiveFrom),offset=(Number(rule.startDay)-anchor.getUTCDay()+7)%7;return addDays(rule.effectiveFrom,offset);}
+function wkStart(ds){
+  const rule=getWeekRule(ds),first=getRuleFirstRegularStart(rule);
+  if(ds<first)return rule.effectiveFrom;
+  const d=dateFromStr(ds),diff=(d.getUTCDay()-Number(rule.startDay)+7)%7;d.setUTCDate(d.getUTCDate()-diff);return dateToStr(d);
+}
+function wkEnd(ws){return getPayPeriodEnd(ws);}
 function getPayPeriodEnd(ws){
-  const ov=weekOverrides.find(o=>o.weekStart===ws);
-  const rawCut=ov?Number(ov.daysCut):0;
-  const daysCut=Number.isFinite(rawCut)?Math.min(6,Math.max(0,Math.trunc(rawCut))):0;
-  return addDays(ws,6-daysCut);
+  const rule=getWeekRule(ws),first=getRuleFirstRegularStart(rule);let end=ws<first?addDays(first,-1):addDays(ws,6);
+  const next=weekStartRules.filter(r=>r.effectiveFrom>ws).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom))[0];
+  if(next&&next.effectiveFrom<=end)end=addDays(next.effectiveFrom,-1);
+  const ov=weekOverrides.find(o=>o.weekStart===ws),cut=ov?Math.min(6,Math.max(0,Math.trunc(Number(ov.daysCut)||0))):0;
+  return cut?addDays(end,-cut):end;
 }
-function getPayPeriodStart(ds){
-  const normalStart=wkStart(ds);
-  return ds>getPayPeriodEnd(normalStart)?addDays(normalStart,7):normalStart;
-}
-// A shortened previous week can move its final day(s) into this period.
+function getPayPeriodStart(ds){const start=wkStart(ds),end=getPayPeriodEnd(start);return ds>end?addDays(start,7):start;}
 function getPayPeriodDisplayStart(ws){
   let start=ws;
   for(let i=1;i<=6;i++){
@@ -1082,29 +1091,38 @@ function fmtHrsFull(h){
 }
 
 function fmtMoney(n){const v=Number(n);if(!Number.isFinite(v))return '$0.00';return(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
-function calcWk(wss){
-  if(!wss.length)return{tot:0,paidTot:0,reg:0,ot:0,earned:0};
-  const s0=[...wss].sort((a,b)=>a.date.localeCompare(b.date))[0];
-  const br=s0.baseRate||cfg.baseRate,otr=s0.otRate||cfg.otRate,thr=s0.otThreshold||cfg.otThreshold;
-  const tot=wss.reduce((s,x)=>s+x.hours,0),paidTot=wss.reduce((s,x)=>s+paidHrs(x),0);
-  const reg=Math.min(paidTot,thr),ot=Math.max(0,paidTot-thr);
-  return{tot,paidTot,reg,ot,earned:reg*br+ot*otr};
-}
 function perShiftPay(shifts){
   if(!shifts.length)return[];
-  const sorted=[...shifts].sort((a,b)=>a.date.localeCompare(b.date));
-  const s0=sorted[0],br=s0.baseRate||cfg.baseRate,otr=s0.otRate||cfg.otRate,thr=s0.otThreshold||cfg.otThreshold;
+  const sorted=[...shifts].sort((a,b)=>a.date.localeCompare(b.date)||String(a.start||'').localeCompare(String(b.start||'')));
   let run=0;
-  return sorted.map(s=>{const ph=paidHrs(s),prev=run;run+=ph;const sR=Math.max(0,Math.min(ph,thr-prev)),sO=Math.max(0,ph-sR);return{id:s.id,pay:sR*br+sO*otr};});
+  return sorted.map(s=>{
+    const ph=paidHrs(s),threshold=Number.isFinite(Number(s.otThreshold))?Number(s.otThreshold):cfg.otThreshold;
+    const br=Number.isFinite(Number(s.baseRate))?Number(s.baseRate):cfg.baseRate;
+    const otr=Number.isFinite(Number(s.otRate))?Number(s.otRate):cfg.otRate;
+    const regular=Math.max(0,Math.min(ph,threshold-run)),overtime=Math.max(0,ph-regular);
+    run+=ph;
+    return{id:s.id,pay:regular*br+overtime*otr,regularHours:regular,overtimeHours:overtime};
+  });
 }
-function netOf(g){return g*(1-(cfg.taxRate||0)/100);}
-function allEarned(){const m={};shts.forEach(s=>{const ws=getPayPeriodStart(s.date);(m[ws]=m[ws]||[]).push(s);});return Object.values(m).reduce((s,w)=>s+calcWk(w).earned,0);}
+function calcWk(wss){
+  if(!wss.length)return{tot:0,paidTot:0,reg:0,ot:0,earned:0};
+  const tot=wss.reduce((sum,x)=>sum+x.hours,0),paidTot=wss.reduce((sum,x)=>sum+paidHrs(x),0);
+  const details=perShiftPay(wss),reg=details.reduce((sum,x)=>sum+x.regularHours,0),ot=details.reduce((sum,x)=>sum+x.overtimeHours,0),earned=details.reduce((sum,x)=>sum+x.pay,0);
+  return{tot,paidTot,reg,ot,earned};
+}
+function netOf(shifts){
+  const selected=new Set((shifts||[]).map(s=>s.id)),payMap=new Map(),groups={};
+  shts.forEach(s=>{const period=getPayPeriodStart(s.date);(groups[period]=groups[period]||[]).push(s);});
+  Object.values(groups).forEach(group=>perShiftPay(group).forEach(item=>payMap.set(item.id,item.pay)));
+  return(shifts||[]).reduce((sum,s)=>sum+(selected.has(s.id)?(payMap.get(s.id)||0)*(1-(Number(s.taxRate)||0)/100):0),0);
+}
+function allEarned(){const m={};shts.forEach(s=>{const ws=getPayPeriodStart(s.date);(m[ws]=m[ws]||[]).push(s);});return Object.values(m).reduce((sum,w)=>sum+calcWk(w).earned,0);}
 function totalPaid(){return pays.reduce((s,p)=>s+p.amount,0);}
 function owed(){return Math.max(0,allEarned()+(cfg.startingOwed||0)-totalPaid());}
 function getPeriodRange(type,off){
   const today=dateFromStr(todayStr());
   if(type==='week'){
-    const currentStart=getPayPeriodStart(todayStr()),ws=addDays(currentStart,off*7),range=getPayPeriodRange(ws);
+    let ws=getPayPeriodStart(todayStr());if(off<0){for(let i=0;i<Math.abs(off);i++)ws=getPayPeriodStart(addDays(ws,-1));}else if(off>0){for(let i=0;i<off;i++)ws=getPayPeriodStart(addDays(getPayPeriodEnd(ws),1));}const range=getPayPeriodRange(ws);
     return{...range,label:(off===0?'This week \u00B7 ':'')+fmtRng(range.start,range.end)};
   }
   if(type==='month'){
@@ -1162,16 +1180,16 @@ function renderToday(){
   document.getElementById('hw').textContent='Week of '+fmtRng(periodRange.start,we);
   updateBreakLabels();
   const wss=getPayPeriodShifts(ws);
-  const{paidTot,ot,earned}=calcWk(wss),toOT=Math.max(0,cfg.otThreshold-paidTot);
+  const{paidTot,ot,earned}=calcWk(wss),toOT=Math.max(0,(wss.length?Number(wss[wss.length-1].otThreshold):cfg.otThreshold)-paidTot);
   document.getElementById('wh').textContent=paidTot.toFixed(1);
   document.getElementById('wg').textContent=fmtMoney(earned);
   document.getElementById('wo').textContent=ot.toFixed(1);
   document.getElementById('wu').textContent=toOT>0?toOT.toFixed(1):'\u2014';
-  const taxSet=(cfg.taxRate||0)>0,thWrap=document.getElementById('th-wrap'),thRow=document.getElementById('th-row'),thDetail=document.getElementById('th-detail');
+  const takeHome=netOf(wss),taxSet=wss.some(s=>(Number(s.taxRate)||0)>0),thWrap=document.getElementById('th-wrap'),thRow=document.getElementById('th-row'),thDetail=document.getElementById('th-detail');
   if(taxSet&&earned>0){
     thWrap.style.display='block';
-    document.getElementById('th-v').textContent=fmtMoney(netOf(earned));
-    thDetail.textContent=fmtMoney(earned)+' gross this week − '+cfg.taxRate+'% estimated deductions ('+fmtMoney(earned-netOf(earned))+') = '+fmtMoney(netOf(earned))+' estimated take-home.';
+    document.getElementById('th-v').textContent=fmtMoney(takeHome);
+    thDetail.textContent=fmtMoney(earned)+' gross this week − shift-specific estimated deductions ('+fmtMoney(earned-takeHome)+') = '+fmtMoney(takeHome)+' estimated take-home.';
     thDetail.hidden=true;thRow.setAttribute('aria-expanded','false');
   }else{thWrap.style.display='none';}
   const ex=shts.find(s=>s.date===ds);
@@ -1229,8 +1247,8 @@ async function logShift(){
       Object.assign(ex,{start:s,end:e,hours:h,note:n,breakTaken:askAboutBreak?null:bt,paidHours:ph});
       savedShift=ex;
     }else{
-      const row=await dbIns('shifts',{date:ds,start_time:s,end_time:e,hours:h,note:n,break_taken:askAboutBreak?null:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold});
-      savedShift={id:row.id,date:ds,start:s,end:e,hours:h,note:n,breakTaken:askAboutBreak?null:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold};
+      const row=await dbIns('shifts',{date:ds,start_time:s,end_time:e,hours:h,note:n,break_taken:askAboutBreak?null:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold,tax_rate:cfg.taxRate});
+      savedShift={id:row.id,date:ds,start:s,end:e,hours:h,note:n,breakTaken:askAboutBreak?null:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold,taxRate:cfg.taxRate};
       shts.push(savedShift);
     }
     ['ts','te','tn'].forEach(x=>document.getElementById(x).value='');
@@ -1376,8 +1394,8 @@ async function saveAutoShiftEnd(startAt,endAt,breakTaken,askAboutBreak){
     let existing=shts.find(x=>x.date===ds&&x.start===start);
     if(!existing){
       const storedBreakTaken=askAboutBreak?null:breakTaken;
-      const row=await dbIns('shifts',{date:ds,start_time:start,end_time:end,hours,note:'',break_taken:storedBreakTaken,paid_hours:paidHours,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold});
-      existing={id:row.id,date:ds,start,end,hours,note:'',breakTaken:storedBreakTaken,paidHours,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold};
+      const row=await dbIns('shifts',{date:ds,start_time:start,end_time:end,hours,note:'',break_taken:storedBreakTaken,paid_hours:paidHours,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold,tax_rate:cfg.taxRate});
+      existing={id:row.id,date:ds,start,end,hours,note:'',breakTaken:storedBreakTaken,paidHours,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold,taxRate:cfg.taxRate};
       shts.push(existing);
     }
     // Active start is stored separately; the unanswered break prompt is persisted as NULL in shifts.
@@ -1470,6 +1488,7 @@ function renderHistory(){
     const payMap=new Map(perShiftPay(gShifts).map(x=>[x.id,x.pay]));
     const toggleHtml='<label class="wov-wrap"><input type="checkbox" class="wov"'+(ov?' checked':'')+' onchange="toggleWeekOverride(\''+ps+'\',this.checked)"><span class="wov-lbl">Short</span></label>';
     const summary=gShifts.length?(paidTot.toFixed(1)+'h · '+fmtMoney(earned)):'No shifts';
+    if(weekStartRules.some(rule=>rule.effectiveFrom===ps))html+='<div class="whdr" style="color:var(--r4);border-top:2px solid var(--r4);">Week start changed · '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][getWeekRule(ps).startDay]+'</div>';
     html+='<div class="whdr"><span>'+fmtRng(minD,maxD)+' · '+summary+'</span><div style="display:flex;align-items:center;gap:6px;">'+(ot>0?'<span class="badge bot">'+ot.toFixed(1)+' OT</span>':'')+toggleHtml+'</div></div>';
     if(!gShifts.length){html+='<div class="empty" style="padding:8px 0 12px;"><p>No shifts in this period</p></div>';return;}
     gShifts.sort((a,b)=>b.date.localeCompare(a.date)).forEach(s=>{
@@ -1606,11 +1625,11 @@ async function checkRecurringDateBoundary(){
 function setMoneyPeriod(p,btn){moneyPeriod=p;moneyOffset=0;btn.closest('.piltabs').querySelectorAll('.piltab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderMoney();}
 function shiftMoneyOff(d){moneyOffset+=d;if(moneyOffset>0)moneyOffset=0;renderMoney();}
 function renderMoney(){
-  const o=owed(),earned=allEarned(),paid=totalPaid(),taxSet=(cfg.taxRate||0)>0;
+  const o=owed(),earned=allEarned(),paid=totalPaid(),taxSet=shts.some(s=>(Number(s.taxRate)||0)>0);
   const shiftsCount=shts.length,payPeriods=new Set(shts.map(s=>getPayPeriodStart(s.date))).size;
   document.getElementById('o-amt').textContent=fmtMoney(o);
   const estEl=document.getElementById('o-est');
-  estEl.textContent='Est take home  '+fmtMoney(netOf(o));
+  estEl.textContent='Est take home  '+fmtMoney(Math.max(0,netOf(shts)+(cfg.startingOwed||0)-paid));
   estEl.style.display=taxSet?'block':'none';
   document.getElementById('owed-detail').innerHTML=
     '<div class="owe-summary-row"><span>Earned</span><span class="owe-summary-value">'+fmtMoney(earned)+'</span></div>'+
@@ -1753,9 +1772,9 @@ function renderPlan(){
   const oEl=document.getElementById('plan-ov');
   if(!pShifts.length&&!pExps.length&&!pRecurring.length&&!pContributions.length){oEl.innerHTML='<p style="font-size:.8rem;color:var(--mt);font-weight:500;">No data for this period yet.</p>';return;}
   const wMap={};pShifts.forEach(s=>{const ws=getPayPeriodStart(s.date);(wMap[ws]=wMap[ws]||[]).push(s);});
-  const pEarned=Object.values(wMap).reduce((sum,ws)=>sum+calcWk(ws).earned,0);
-  const pExpTotal=pExps.reduce((s,e)=>s+e.amount,0),recTotal=pRecurring.reduce((s,r)=>s+r.amount,0),saveUpTotal=pContributions.reduce((sum,c)=>sum+c.amount,0),taxSet=(cfg.taxRate||0)>0;
-  const estTakeHome=netOf(pEarned);
+  const pEarned=Object.entries(wMap).reduce((sum,[period,ws])=>sum+perShiftPay(getPayPeriodShifts(period)).filter(item=>ws.some(s=>s.id===item.id)).reduce((sub,item)=>sub+item.pay,0),0);
+  const pExpTotal=pExps.reduce((s,e)=>s+e.amount,0),recTotal=pRecurring.reduce((s,r)=>s+r.amount,0),saveUpTotal=pContributions.reduce((sum,c)=>sum+c.amount,0),taxSet=pShifts.some(s=>(Number(s.taxRate)||0)>0);
+  const estTakeHome=netOf(pShifts);
   const leftAfterSavings=estTakeHome-pExpTotal-recTotal-saveUpTotal;
   const catMap=Object.fromEntries(cats.map(c=>[c.id,c]));
   const expDetail=pExps.map(e=>{const c=catMap[e.catId]||{emoji:'📦',name:'Other'},dt=expenseDate(e);return'<div class="plan-line"><span class="plan-line-main">'+c.emoji+' '+e.name+'<span class="plan-line-sub">'+c.name+' · '+fmtD(dt)+'</span></span><span class="plan-line-amt">-'+fmtMoney(e.amount)+'</span></div>';}).join('');
@@ -1801,8 +1820,9 @@ function renderChallenge(){
     const groupName=(savingsChallenge.groupNames||[])[index]||('Month '+(index+1));
     const steps=groupSteps.map(step=>{
       const contribution=goalContributions.find(c=>c.id===step.contributionId);
-      const done=!!contribution,amount=done?contribution.amount:step.plannedAmount,isNone=!done&&Number(amount)===0,amountLabel=isNone?'NONE':fmtMoney(amount);
-      return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+(isNone?' is-none':'')+'" data-challenge-step="'+step.number+'" '+(isNone?'disabled ':'')+'aria-label="Paycheck '+step.number+', '+amountLabel+(done?', completed':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+amountLabel+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
+      const previous=ordered.find(item=>item.number===step.number-1),previousDone=step.number===1||!!goalContributions.find(c=>c.id===previous?.contributionId);
+      const done=!!contribution,locked=!done&&!previousDone,amount=done?contribution.amount:step.plannedAmount,isNone=!done&&Number(amount)===0,amountLabel=locked?'???':(isNone?'NONE':fmtMoney(amount));
+      return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+(isNone?' is-none':'')+'" data-challenge-step="'+step.number+'" '+((isNone||locked)?'disabled ':'')+'aria-label="Paycheck '+step.number+', '+amountLabel+(done?', completed':locked?', locked':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+amountLabel+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
     }).join('');
     groups.push('<section class="challenge-group"><h3 class="challenge-group-title">'+escapeHtml(groupName)+'</h3><div class="challenge-group-grid" style="--group-columns:'+groupColumns+';--group-rows:'+groupRows+'">'+steps+'</div></section>');
   }
@@ -1880,7 +1900,7 @@ async function saveChallengeSettings(){
     let challengeId=savingsChallenge?.id||null;
     const layoutChanged=!savingsChallenge||Number(savingsChallenge.groupsPerRow||2)!==groupsPerRow||Number(savingsChallenge.groupColumns||2)!==groupColumns||Number(savingsChallenge.groupRows||2)!==groupRows||Number(savingsChallenge.paychecksPerGroup||((savingsChallenge.groupColumns||2)*(savingsChallenge.groupRows||2)))!==paychecksPerGroup||JSON.stringify(savingsChallenge.groupNames||[])!==JSON.stringify(groupNames);
     const challengeChanged=!savingsChallenge||savingsChallenge.name!==name||(savingsChallenge.goalId||null)!==goalId||layoutChanged;
-    const challengePayload={name,goal_id:goalId,groups_per_row:groupsPerRow,group_columns:groupColumns,group_rows:groupRows,paychecks_per_group:paychecksPerGroup,group_names:groupNames};
+    const challengePayload={name,goal_id:goalId,groups_per_row:groupsPerRow,group_columns:groupColumns,group_rows:groupRows,paychecks_per_group:paychecksPerGroup,group_names:JSON.stringify(groupNames)};
     if(!savingsChallenge){
       const{data,error}=await sb.from('savings_challenges').insert({user_id:user.id,...challengePayload}).select('id').single();
       if(error)throw error;
@@ -1944,6 +1964,8 @@ async function deleteChallenge(){
 async function activateChallengeStep(number){
   const step=challengePaychecks.find(item=>item.number===number);if(!step||!savingsChallenge)return;
   const linked=goalContributions.find(c=>c.id===step.contributionId);
+  const previous=challengePaychecks.find(item=>item.number===number-1);
+  if(number>1&&!linked&&!goalContributions.some(c=>c.id===previous?.contributionId)){toast('Complete the previous Save Up first');return;}
   if(linked){
     openConfirm('Are you sure you want to delete the Save Up record for this completed challenge step?',()=>deleteChallengeContribution(step,linked),'Yes');
     return;
@@ -1970,7 +1992,7 @@ async function activateChallengeStep(number){
     goalContributions.push({id:contribution.id,goalId:goal?.id||null,amount,date:contribution.contribution_date||date,createdAt:contribution.created_at});
     step.contributionId=contribution.id;
     if(button){button.disabled=false;button.classList.remove('is-activating');button.classList.add('is-complete','just-completed');const amountEl=button.querySelector('.challenge-amount');if(amountEl)amountEl.textContent=fmtMoney(amount);button.setAttribute('aria-label','Paycheck '+number+', '+fmtMoney(amount)+', completed');setTimeout(()=>button.classList.remove('just-completed'),1100);}
-    const progress=document.querySelector('#challenge-content .challenge-progress strong');if(progress)progress.textContent=goalContributions.filter(c=>challengePaychecks.some(p=>p.contributionId===c.id)).length+' / '+challengePaychecks.length;
+    renderChallenge();
     toast('Save Up added ✓');
   }catch(e){
     if(goalUpdated&&goal&&previousGoal){try{await dbUpd('goals',goal.id,{saved:previousGoal.saved,started_on:previousGoal.startedOn,history_started_on:previousGoal.historyStartedOn});Object.assign(goal,previousGoal);}catch(rollbackError){}}
@@ -2028,7 +2050,15 @@ async function saveCfg(){
   try{
     const{error}=await sb.from('user_settings').upsert({user_id:user.id,base_rate:br,ot_rate:ot,ot_threshold:thr,week_start_day:ws,starting_owed:so,tax_rate:tax,break_minutes:brk,weekly_savings_target:weeklySavingsTarget,automatic_shift_logging:automaticShiftLogging,automatic_break_logging:automaticBreakLogging,break_auto_threshold_hours:nextCfg.breakAutoThresholdHours,use_24_hour_time:use24HourTime,categories:cats},{onConflict:'user_id'});
     if(error)throw error;
-    cfg=nextCfg;updateBreakLabels();toast('Settings saved \u2713');renderPlan();renderToday();
+    if(ws!==cfg.weekStartDay){
+      const today=dateFromStr(todayStr()),effectiveFrom=addDays(todayStr(),-((today.getUTCDay()-ws+7)%7));
+      const{error:ruleError}=await sb.from('week_start_history').upsert({user_id:user.id,effective_from:effectiveFrom,week_start_day:ws},{onConflict:'user_id,effective_from'});
+      if(ruleError)throw ruleError;
+      const current=weekStartRules.find(rule=>rule.effectiveFrom===effectiveFrom);
+      if(current)current.startDay=ws;else weekStartRules.push({effectiveFrom,startDay:ws});
+      weekStartRules.sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+    }
+    cfg=nextCfg;updateBreakLabels();toast('Settings saved ✓');renderPlan();renderToday();
   }catch(e){toast('Error: '+e.message);}
 }
 function renderCats(){document.getElementById('cats-list').innerHTML=cats.map(c=>'<div class="litem"><div class="lico">'+c.emoji+'</div><div class="linf"><div class="lname">'+c.name+'</div></div><button class="btn bs bsm" style="color:var(--rd);background:var(--rdb);" onclick="openConfirm(\'Delete category?\',()=>delCat(\''+c.id+'\'))">&#10005;</button></div>').join('');}
@@ -2072,7 +2102,7 @@ async function saveShift(){
     }else{
       const ex=shts.find(x=>x.date===d);
       if(ex){await dbUpd('shifts',ex.id,{start_time:s,end_time:e,hours:h,note:n,break_taken:bt,paid_hours:ph});Object.assign(ex,{start:s,end:e,hours:h,note:n,breakTaken:bt,paidHours:ph});}
-      else{const row=await dbIns('shifts',{date:d,start_time:s,end_time:e,hours:h,note:n,break_taken:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold});shts.push({id:row.id,date:d,start:s,end:e,hours:h,note:n,breakTaken:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold});}
+      else{const row=await dbIns('shifts',{date:d,start_time:s,end_time:e,hours:h,note:n,break_taken:bt,paid_hours:ph,base_rate:cfg.baseRate,ot_rate:cfg.otRate,ot_threshold:cfg.otThreshold,tax_rate:cfg.taxRate});shts.push({id:row.id,date:d,start:s,end:e,hours:h,note:n,breakTaken:bt,paidHours:ph,baseRate:cfg.baseRate,otRate:cfg.otRate,otThreshold:cfg.otThreshold,taxRate:cfg.taxRate});}
     }
     cl('sh-shift');toast('Shift saved \u2713');rndr(cur);
   }catch(err){toast('Error: '+err.message);}finally{setBusy('ss-save',false,'Save');}
