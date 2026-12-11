@@ -442,7 +442,7 @@ hr{border:none;border-top:1px solid var(--bd);margin:10px 0;}
   </div>
 
   <div class="ptop challenge-top" id="top-challenge" style="display:none;">
-    <button type="button" class="top-icon-btn" aria-label="Edit challenge" title="Edit challenge" onclick="openChallengeEditor()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z"/></svg></button>
+    <button type="button" class="top-icon-btn" id="challenge-edit-button" aria-label="Edit challenge" title="Edit challenge" onclick="openChallengeEditor()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z"/></svg></button>
     <div class="challenge-head-copy"><h1 id="challenge-title">Challenge</h1><p class="sub" id="challenge-goal-label">No goal linked</p></div>
     <button type="button" class="top-icon-btn" aria-label="Settings" title="Settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
   </div>
@@ -690,6 +690,7 @@ let weekStartRules=[];
 const DEF_CATS=[{id:'rent',name:'Rent',emoji:'\uD83C\uDFE0'},{id:'spending',name:'Spending money',emoji:'\uD83D\uDCB3'},{id:'other',name:'Other',emoji:'\uD83D\uDCE6'}];
 let cats=[...DEF_CATS],shts=[],exps=[],recs=[],pays=[],gols=[],goalContributions=[],weekOverrides=[],goalHistoryReady=false;
 let challengeSchemaReady=false,savingsChallenge=null,challengePaychecks=[],_challengeDraftAmounts=[];
+let challengeSettingsHidden=false;
 let cur='today',planPeriod='week',planOffset=0,moneyPeriod='week',moneyOffset=0;
 let _eid=null,_gid=null,_contributionId=null,_lastRecurringSyncDate='',pendingAutoBreakShiftId=null,pendingManualBreakShiftId=null,_pendingAutoBreakMinutes=null;
 let _ribbonSparkleTimer=null;
@@ -737,7 +738,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 let _maintenanceWarningDismissed=false;
 async function readMaintenanceSettings(){
   const {data,error}=await sb.from('admin_settings')
-    .select('maintenance,maintenance_user_ids').eq('id',1).maybeSingle();
+    .select('maintenance,maintenance_user_ids,challenge_hidden_user_ids').eq('id',1).maybeSingle();
   if(error||!data)return {ok:false};
   return {ok:true,settings:data};
 }
@@ -753,6 +754,10 @@ function showMaintenanceCheckError(){
   loading.style.display='flex';
 }
 function applyMaintenanceAccess(settings,userId){
+  challengeSettingsHidden=!!userId&&Array.isArray(settings?.challenge_hidden_user_ids)&&settings.challenge_hidden_user_ids.some(id=>String(id).toLowerCase()===String(userId).toLowerCase());
+  const challengeEditButton=document.getElementById('challenge-edit-button');
+  if(challengeEditButton){challengeEditButton.hidden=challengeSettingsHidden;challengeEditButton.style.display=challengeSettingsHidden?'none':'';}
+  if(cur==='challenge'&&document.getElementById('challenge-content'))renderChallenge();
   const active=!!settings?.maintenance;
   const allowed=!!userId&&Array.isArray(settings?.maintenance_user_ids)&&settings.maintenance_user_ids.some(id=>String(id).toLowerCase()===String(userId).toLowerCase());
   const warning=document.getElementById('maintenance-warning');
@@ -1821,7 +1826,10 @@ function renderChallenge(){
     const steps=groupSteps.map(step=>{
       const contribution=goalContributions.find(c=>c.id===step.contributionId);
       const previous=ordered.find(item=>item.number===step.number-1),previousDone=step.number===1||!!goalContributions.find(c=>c.id===previous?.contributionId);
-      const done=!!contribution,locked=!done&&!previousDone,amount=done?contribution.amount:step.plannedAmount,isNone=!done&&Number(amount)===0,amountLabel=locked?'???':(isNone?'NONE':fmtMoney(amount));
+      const done=!!contribution,locked=!done&&!previousDone,amount=done?contribution.amount:step.plannedAmount,isNone=!done&&Number(amount)===0;
+      const nextUnfinished=ordered.find(item=>!goalContributions.some(c=>c.id===item.contributionId));
+      const hideFutureAmount=challengeSettingsHidden&&!done&&!!nextUnfinished&&step.number>nextUnfinished.number;
+      const amountLabel=hideFutureAmount?'???':(isNone?'NONE':fmtMoney(amount));
       return '<div class="challenge-step"><div class="challenge-step-label">Paycheck '+step.number+'</div><button type="button" class="challenge-heart'+(done?' is-complete':'')+(isNone?' is-none':'')+'" data-challenge-step="'+step.number+'" '+((isNone||locked)?'disabled ':'')+'aria-label="Paycheck '+step.number+', '+amountLabel+(done?', completed':locked?', locked':', not completed')+'" onclick="activateChallengeStep('+step.number+')"><svg viewBox="0 0 100 90" aria-hidden="true"><path class="heart-fill" d="M50 86C43 79 9 57 7 36 4 13 33 2 50 24 67 2 96 13 93 36 91 57 57 79 50 86Z"/></svg><span class="challenge-amount">'+amountLabel+'</span><span class="challenge-check" aria-hidden="true">✓</span></button></div>';
     }).join('');
     groups.push('<section class="challenge-group"><h3 class="challenge-group-title">'+escapeHtml(groupName)+'</h3><div class="challenge-group-grid" style="--group-columns:'+groupColumns+';--group-rows:'+groupRows+'">'+steps+'</div></section>');
